@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <div class="card">
+        <p th:text="${invoice.patient.fullName() + ' · ' + invoice.patient.patientCode}"></p>
+        <h2 th:text="'Balance ₹' + ${balance}"></h2>
+        <p>Status <span class="badge" th:text="${invoice.status}"></span>
+            · Insurance share ₹<span th:text="${invoice.insurancePayable}"></span></p>
+        <table>
+            <tr th:each="item : ${invoice.items}">
+                <td th:text="${item.category}"></td>
+                <td th:text="${item.description}"></td>
+                <td th:text="${item.quantity}"></td>
+                <td th:text="'₹' + ${item.amount}"></td>
+            </tr>
+        </table>
+        <div class="row" style="margin-top:12px">
+            <form th:if="${balance > 0}" th:action="@{/invoices/{id}/pay(id=${invoice.id})}" method="post">
+                <button class="btn" type="submit">Pay now</button>
+            </form>
+            <a class="btn ghost" th:href="@{/invoices/{id}.pdf(id=${invoice.id})}">Download PDF</a>
+        </div>
+    </div>
+    <form class="stack card" style="margin-top:16px" th:action="@{/insurance/claims}" method="post" sec:authorize="hasAnyRole('ACCOUNTANT','ADMIN','SUPER_ADMIN')" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+        <h3>Insurance claim</h3>
+        <input type="hidden" name="invoiceId" th:value="${invoice.id}">
+        <select name="providerId"><option th:each="p : ${providers}" th:value="${p.id}" th:text="${p.name}"></option></select>
+        <input name="policyNumber" placeholder="Policy number" required>
+        <input type="number" step="0.01" name="amount" placeholder="Claimed amount" required>
+        <button class="btn" type="submit">Submit claim</button>
+    </form>
+    <div class="card" style="margin-top:16px">
+        <h3>Transactions</h3>
+        <p th:each="p : ${payments}" th:text="${p.paymentCode + ' · ' + p.status + ' · ₹' + p.amount + (p.gatewayReference != null ? ' · ' + p.gatewayReference : '')}"></p>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <form class="stack card" th:action="@{/admissions}" method="post">
+        <h3>Admit</h3>
+        <select name="patientId"><option th:each="p : ${patients}" th:value="${p.id}" th:text="${p.fullName()}"></option></select>
+        <select name="doctorId"><option th:each="d : ${doctors}" th:value="${d.id}" th:text="${d.user.fullName()}"></option></select>
+        <select name="bedId"><option th:each="b : ${beds}" th:value="${b.id}" th:text="${b.ward.name + ' ' + b.bedNumber}"></option></select>
+        <input name="diagnosis" placeholder="Admission diagnosis" required>
+        <button class="btn" type="submit">Assign bed</button>
+    </form>
+    <div class="card" style="margin-top:16px">
+        <table>
+            <tr><th>Code</th><th>Patient</th><th>Bed</th><th>Status</th><th></th></tr>
+            <tr th:each="a : ${admissions}">
+                <td th:text="${a.admissionCode}"></td>
+                <td th:text="${a.patient.fullName()}"></td>
+                <td th:text="${a.ward.name + ' ' + a.bed.bedNumber}"></td>
+                <td th:text="${a.status}"></td>
+                <td>
+                    <form th:if="${a.status.name() != 'DISCHARGED'}" class="row" th:action="@{/admissions/{id}/discharge(id=${a.id})}" method="post">
+                        <input name="summary" placeholder="Discharge summary" required>
+                        <button class="btn small" type="submit">Discharge</button>
+                    </form>
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+</body>
+</html>

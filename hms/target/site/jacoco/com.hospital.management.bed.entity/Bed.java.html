@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Bed.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.bed.entity</a> &gt; <span class="el_source">Bed.java</span></div><h1>Bed.java</h1><pre class="source lang-java linenums">package com.hospital.management.bed.entity;
+
+import com.hospital.management.common.entity.BaseEntity;
+import com.hospital.management.ward.entity.Ward;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Table(name = &quot;beds&quot;, uniqueConstraints = @UniqueConstraint(columnNames = {&quot;ward_id&quot;, &quot;bed_number&quot;}))
+@Getter
+@Setter
+@NoArgsConstructor
+public class Bed extends BaseEntity {
+<span class="fc" id="L24">    public enum Status { AVAILABLE, OCCUPIED, MAINTENANCE }</span>
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;ward_id&quot;, nullable = false)
+    private Ward ward;
+
+    @Column(name = &quot;bed_number&quot;, nullable = false, length = 20)
+    private String bedNumber;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Status status = Status.AVAILABLE;
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

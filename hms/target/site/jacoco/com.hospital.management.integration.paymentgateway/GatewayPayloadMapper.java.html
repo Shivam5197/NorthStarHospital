@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GatewayPayloadMapper.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.integration.paymentgateway</a> &gt; <span class="el_source">GatewayPayloadMapper.java</span></div><h1>GatewayPayloadMapper.java</h1><pre class="source lang-java linenums">package com.hospital.management.integration.paymentgateway;
+
+import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * The only class that knows the external JSON field names.
+ * It currently speaks the bundled sandbox gateway. Replace the keys here
+ * when the production gateway specification is provided. Do not leak those
+ * keys into billing or invoice code.
+ */
+@Component
+<span class="fc" id="L16">public class GatewayPayloadMapper {</span>
+    public Map&lt;String, Object&gt; createBody(String invoiceCode, BigDecimal amount, String callbackUrl) {
+<span class="nc" id="L18">        Map&lt;String, Object&gt; body = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L19">        body.put(&quot;invoiceRef&quot;, invoiceCode);</span>
+<span class="nc" id="L20">        body.put(&quot;amount&quot;, amount);</span>
+<span class="nc" id="L21">        body.put(&quot;currency&quot;, &quot;INR&quot;);</span>
+<span class="nc" id="L22">        body.put(&quot;callbackUrl&quot;, callbackUrl);</span>
+<span class="nc" id="L23">        return body;</span>
+    }
+
+    public PaymentGatewayClient.GatewayPayment createResponse(Map&lt;?, ?&gt; body, String fallbackCheckout) {
+<span class="nc" id="L27">        String reference = String.valueOf(body.get(&quot;reference&quot;));</span>
+<span class="nc" id="L28">        Object statusValue = body.get(&quot;status&quot;);</span>
+<span class="nc bnc" id="L29" title="All 2 branches missed.">        String status = statusValue == null ? &quot;PENDING&quot; : String.valueOf(statusValue);</span>
+<span class="nc" id="L30">        Object checkout = body.get(&quot;checkoutUrl&quot;);</span>
+<span class="nc" id="L31">        return new PaymentGatewayClient.GatewayPayment(reference, status,</span>
+<span class="nc bnc" id="L32" title="All 2 branches missed.">                checkout == null ? fallbackCheckout : String.valueOf(checkout));</span>
+    }
+
+    public PaymentGatewayClient.GatewayStatus statusResponse(Map&lt;?, ?&gt; body) {
+<span class="nc bnc" id="L36" title="All 2 branches missed.">        BigDecimal amount = body.get(&quot;amount&quot;) == null ? null : new BigDecimal(String.valueOf(body.get(&quot;amount&quot;)));</span>
+<span class="nc" id="L37">        return new PaymentGatewayClient.GatewayStatus(</span>
+<span class="nc" id="L38">                String.valueOf(body.get(&quot;reference&quot;)),</span>
+<span class="nc" id="L39">                String.valueOf(body.get(&quot;status&quot;)),</span>
+                amount);
+    }
+
+    public Map&lt;String, Object&gt; refundBody(String reference, BigDecimal amount, String reason) {
+<span class="nc" id="L44">        Map&lt;String, Object&gt; body = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc" id="L45">        body.put(&quot;reference&quot;, reference);</span>
+<span class="nc" id="L46">        body.put(&quot;amount&quot;, amount);</span>
+<span class="nc" id="L47">        body.put(&quot;reason&quot;, reason);</span>
+<span class="nc" id="L48">        return body;</span>
+    }
+
+    public PaymentGatewayClient.GatewayRefund refundResponse(Map&lt;?, ?&gt; body) {
+<span class="nc" id="L52">        Object statusValue = body.get(&quot;status&quot;);</span>
+<span class="nc bnc" id="L53" title="All 2 branches missed.">        String status = statusValue == null ? &quot;COMPLETED&quot; : String.valueOf(statusValue);</span>
+<span class="nc" id="L54">        return new PaymentGatewayClient.GatewayRefund(</span>
+<span class="nc" id="L55">                String.valueOf(body.get(&quot;refundReference&quot;)),</span>
+                status);
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

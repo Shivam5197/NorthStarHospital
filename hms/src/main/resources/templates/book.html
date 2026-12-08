@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <form class="row card" method="get">
+        <label>Doctor
+            <select name="doctorId" required>
+                <option value="">Select</option>
+                <option th:each="d : ${doctors}" th:value="${d.id}" th:text="${d.user.fullName() + ' · ' + d.specialization}" th:selected="${doctorId == d.id}"></option>
+            </select>
+        </label>
+        <label>Date<input type="date" name="date" th:value="${date}" required></label>
+        <button class="btn" type="submit">Show slots</button>
+    </form>
+    <form class="stack card" style="margin-top:16px" th:action="@{/appointments}" method="post" th:if="${slots != null}">
+        <input type="hidden" name="doctorId" th:value="${doctorId}">
+        <label>Patient
+            <select name="patientId">
+                <option th:each="p : ${patients}" th:value="${p.id}" th:text="${p.fullName() + ' · ' + p.patientCode}"></option>
+            </select>
+        </label>
+        <label>Open slot
+            <select name="slot" required>
+                <option th:if="${#lists.isEmpty(slots)}" value="">No open slots this day</option>
+                <option th:each="slot : ${slots}" th:value="${slot}" th:text="${#temporals.format(slot, 'HH:mm')}"></option>
+            </select>
+        </label>
+        <label>Reason<input name="reason" placeholder="Follow-up, fever, review"></label>
+        <button class="btn" type="submit" th:disabled="${#lists.isEmpty(slots)}">Confirm booking</button>
+    </form>
+</div>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <form class="stack card" th:action="@{/patients}" method="post">
+        <div class="two">
+            <label>First name<input name="firstName" required></label>
+            <label>Last name<input name="lastName" required></label>
+            <label>Username<input name="username" required></label>
+            <label>Email<input type="email" name="email" required></label>
+            <label>Temporary password<input type="password" name="password" required></label>
+            <label>Phone<input name="phone" required></label>
+            <label>Gender<select name="gender"><option>Female</option><option>Male</option><option>Other</option></select></label>
+            <label>Date of birth<input type="date" name="dateOfBirth" required></label>
+            <label>Blood group<input name="bloodGroup"></label>
+            <label>Address<input name="address"></label>
+            <label>Allergies<input name="allergies"></label>
+            <label>Conditions<input name="existingConditions"></label>
+            <label>History<textarea name="medicalHistory"></textarea></label>
+            <label>Emergency contact<input name="emergencyContactName"></label>
+            <label>Emergency phone<input name="emergencyContactPhone"></label>
+        </div>
+        <button class="btn" type="submit">Create patient</button>
+    </form>
+</div>
+</body>
+</html>

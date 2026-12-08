@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sandbox payments</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="landing-wrap">
+    <p class="badge">External sandbox gateway</p>
+    <h1>Confirm payment</h1>
+    <div class="card">
+        <p>Invoice reference <strong th:text="${tx.invoiceRef}">INV</strong></p>
+        <p>Amount due <strong th:text="'₹' + ${tx.amount}">0</strong></p>
+        <p class="muted">No card number, CVV, or bank credential is collected or stored. This screen stands in for the hospital's existing gateway.</p>
+        <form class="row" th:action="@{/sim-gateway/checkout/{ref}(ref=${tx.reference})}" method="post">
+            <button class="btn" name="decision" value="pay" type="submit">Pay now</button>
+            <button class="btn ghost" name="decision" value="fail" type="submit">Simulate failure</button>
+        </form>
+    </div>
+</div>
+</body>
+</html>

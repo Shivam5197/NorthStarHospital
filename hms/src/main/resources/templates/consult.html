@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <div class="card">
+        <p class="muted" th:text="${appointment.appointmentCode}"></p>
+        <h2 th:text="${appointment.patient.fullName()}"></h2>
+        <p th:text="${appointment.reason}"></p>
+        <p>Allergies: <strong th:text="${appointment.patient.allergies}"></strong></p>
+        <form th:if="${appointment.status.name() != 'COMPLETED'}" th:action="@{/consult/{id}/complete(id=${appointment.id})}" method="post">
+            <button class="btn" type="submit">Complete visit and bill fee</button>
+        </form>
+    </div>
+    <div class="two" style="margin-top:16px">
+        <form class="stack card" th:action="@{/consult/{id}/note(id=${appointment.id})}" method="post">
+            <h3>Clinical note</h3>
+            <label>Complaint<input name="complaint" required></label>
+            <label>Notes<textarea name="notes" required></textarea></label>
+            <label>Diagnosis<input name="diagnosis" required></label>
+            <label>Plan<textarea name="plan" required></textarea></label>
+            <button class="btn" type="submit">Save note</button>
+        </form>
+        <form class="stack card" th:action="@{/consult/{id}/rx(id=${appointment.id})}" method="post">
+            <h3>Prescription</h3>
+            <label>Medicine<input name="medicine" required></label>
+            <label>Dosage<input name="dosage" required></label>
+            <label>Frequency<input name="frequency" value="Once daily"></label>
+            <label>Days<input type="number" name="days" value="5"></label>
+            <label>Instructions<input name="instructions"></label>
+            <button class="btn" type="submit">Write prescription</button>
+        </form>
+    </div>
+    <div class="two" style="margin-top:16px">
+        <form class="stack card" th:action="@{/consult/{id}/lab(id=${appointment.id})}" method="post">
+            <h3>Order a lab test</h3>
+            <select name="testId">
+                <option th:each="t : ${tests}" th:value="${t.id}" th:text="${t.category + ' · ' + t.name + ' ₹' + t.price}"></option>
+            </select>
+            <input name="notes" placeholder="Clinical note">
+            <button class="btn" type="submit">Request</button>
+        </form>
+        <form class="stack card" th:action="@{/consult/{id}/imaging(id=${appointment.id})}" method="post">
+            <h3>Request imaging</h3>
+            <select name="modality"><option th:each="m : ${modalities}" th:value="${m}" th:text="${m}"></option></select>
+            <input name="bodyPart" placeholder="Chest / knee / abdomen" required>
+            <input name="notes" placeholder="Indication">
+            <button class="btn" type="submit">Request</button>
+        </form>
+    </div>
+</div>
+</body>
+</html>

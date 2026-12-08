@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reset · Northstar</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body><div class="landing-wrap">
+    <h1>Reset password</h1>
+    <form class="stack card" th:action="@{/forgot-password}" method="post" th:if="${sent == null}">
+        <label>Username<input name="username" required></label>
+        <button class="btn" type="submit">Create reset link</button>
+    </form>
+    <div class="card" th:if="${sent != null}">
+        <p>If that account exists, a reset notice was recorded.</p>
+        <p th:if="${token != null}">Demo link (no email server is configured):
+            <a th:href="@{/reset-password(token=${token})}">Reset password</a>
+        </p>
+    </div>
+</div></body>
+</html>

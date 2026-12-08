@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <form class="stack card" th:action="@{/emergency}" method="post">
+        <h3>Walk-in triage</h3>
+        <p class="muted">Opens an emergency chart without a portal login. Assign a doctor and severity before the patient leaves the bay.</p>
+        <div class="row">
+            <input name="firstName" placeholder="First name" required>
+            <input name="lastName" placeholder="Last name" required>
+        </div>
+        <div class="row">
+            <input name="phone" placeholder="Phone" required>
+            <select name="gender" required>
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Other">Other</option>
+            </select>
+        </div>
+        <div class="row">
+            <select name="severity">
+                <option value="RED">Red · immediate</option>
+                <option value="YELLOW">Yellow · urgent</option>
+                <option value="GREEN">Green · stable</option>
+            </select>
+            <select name="doctorId">
+                <option value="">Doctor later</option>
+                <option th:each="d : ${doctors}" th:value="${d.id}" th:text="${d.user.fullName()}"></option>
+            </select>
+        </div>
+        <input name="triage" placeholder="Triage notes">
+        <button class="btn" type="submit">Open case</button>
+    </form>
+    <div class="card" style="margin-top:16px">
+        <table>
+            <tr><th>Case</th><th>Patient</th><th>Severity</th><th>Doctor</th><th>Status</th><th>Notes</th></tr>
+            <tr th:each="c : ${cases}">
+                <td th:text="${c.caseCode}"></td>
+                <td th:text="${c.patient.fullName()}"></td>
+                <td><span class="badge" th:text="${c.severity}"></span></td>
+                <td th:text="${c.doctor != null ? c.doctor.user.fullName() : 'Unassigned'}"></td>
+                <td th:text="${c.status}"></td>
+                <td th:text="${c.triageNotes}"></td>
+            </tr>
+        </table>
+        <p class="muted" th:if="${#lists.isEmpty(cases)}">The emergency board is clear.</p>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <div class="grid stats">
+        <div class="card stat"><div class="label">Patients</div><div class="value" th:text="${stats.patients}">0</div></div>
+        <div class="card stat"><div class="label">Doctors</div><div class="value" th:text="${stats.doctors}">0</div></div>
+        <div class="card stat"><div class="label">Inpatients</div><div class="value" th:text="${stats.admissions}">0</div><div class="hint" th:text="${stats.bedsAvailable} + ' beds free'"></div></div>
+        <div class="card stat"><div class="label">Month collections</div><div class="value" th:text="'₹' + ${stats.monthRevenue}">0</div><div class="hint" th:text="${stats.openLabs} + ' lab jobs open'"></div></div>
+    </div>
+    <div class="two" style="margin-top:16px">
+        <div class="card">
+            <h2>Today</h2>
+            <p class="muted" th:if="${#lists.isEmpty(today)}">No appointments on today's board.</p>
+            <table th:if="${!#lists.isEmpty(today)}">
+                <tr><th>When</th><th>Patient</th><th>Doctor</th><th>Status</th></tr>
+                <tr th:each="a : ${today}">
+                    <td th:text="${#temporals.format(a.appointmentDateTime, 'HH:mm')}">16:30</td>
+                    <td th:text="${a.patient.fullName()}">Anita</td>
+                    <td th:text="${a.doctor.user.fullName()}">Sharma</td>
+                    <td><span class="badge" th:text="${a.status}">SCHEDULED</span></td>
+                </tr>
+            </table>
+        </div>
+        <div class="card">
+            <h2>Departments</h2>
+            <table>
+                <tr th:each="d : ${departments}"><td th:text="${d.name}">Medicine</td><td th:text="${d.doctors} + ' doctors'"></td></tr>
+            </table>
+        </div>
+    </div>
+    <div class="card" style="margin-top:16px" th:if="${mine != null}">
+        <h2>My list</h2>
+        <table>
+            <tr th:each="a : ${mine}">
+                <td th:text="${a.appointmentCode}"></td>
+                <td th:text="${a.patient.fullName()}"></td>
+                <td th:text="${#temporals.format(a.appointmentDateTime, 'dd MMM HH:mm')}"></td>
+                <td><a th:href="@{/consult/{id}(id=${a.id})}">Open</a></td>
+            </tr>
+        </table>
+    </div>
+    <div class="card" style="margin-top:16px" th:if="${patient != null}">
+        <h2 th:text="'Hello, ' + ${patient.firstName}">Hello</h2>
+        <p>Patient ID <strong th:text="${patient.patientCode}"></strong>. Allergies: <span th:text="${patient.allergies}"></span></p>
+        <a class="btn" th:href="@{/appointments/book}">Book a visit</a>
+    </div>
+</div>
+</body>
+</html>

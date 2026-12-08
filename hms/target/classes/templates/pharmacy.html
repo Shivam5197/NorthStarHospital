@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <div class="two">
+        <div class="card">
+            <h3>Catalogue</h3>
+            <table>
+                <tr th:each="m : ${medicines}">
+                    <td th:text="${m.name}"></td>
+                    <td th:text="${onHand[m.id]} + ' in date'"></td>
+                    <td><span class="badge" th:if="${onHand[m.id] <= m.reorderLevel}">Low</span></td>
+                </tr>
+            </table>
+            <p class="muted" th:if="${!#lists.isEmpty(expiring)}">Batches expiring within 90 days:</p>
+            <p th:each="s : ${expiring}" th:text="${s.medicine.name + ' ' + s.batchNo + ' · ' + s.expiryDate}"></p>
+        </div>
+        <div>
+            <form class="stack card" th:action="@{/pharmacy/stock}" method="post">
+                <h3>Receive stock</h3>
+                <select name="medicineId"><option th:each="m : ${medicines}" th:value="${m.id}" th:text="${m.name}"></option></select>
+                <input name="batch" placeholder="Batch" required>
+                <input type="date" name="expiry" required>
+                <input type="number" name="quantity" value="10" required>
+                <button class="btn" type="submit">Receive</button>
+            </form>
+            <form class="stack card" style="margin-top:16px" th:action="@{/pharmacy/dispense}" method="post">
+                <h3>Dispense</h3>
+                <select name="prescriptionId">
+                    <option th:each="rx : ${prescriptions}" th:value="${rx.id}" th:text="${rx.prescriptionCode + ' · ' + rx.patient.fullName()}"></option>
+                </select>
+                <select name="medicineId"><option th:each="m : ${medicines}" th:value="${m.id}" th:text="${m.name}"></option></select>
+                <input type="number" name="quantity" value="1">
+                <button class="btn" type="submit">Dispense and bill</button>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdmissionService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.admission.service</a> &gt; <span class="el_source">AdmissionService.java</span></div><h1>AdmissionService.java</h1><pre class="source lang-java linenums">package com.hospital.management.admission.service;
+
+import com.hospital.management.admission.entity.Admission;
+import com.hospital.management.admission.repository.AdmissionRepository;
+import com.hospital.management.bed.entity.Bed;
+import com.hospital.management.bed.entity.BedAllocation;
+import com.hospital.management.bed.repository.BedAllocationRepository;
+import com.hospital.management.bed.repository.BedRepository;
+import com.hospital.management.billing.service.BillingService;
+import com.hospital.management.common.exception.BusinessException;
+import com.hospital.management.common.service.AuditService;
+import com.hospital.management.common.util.CodeGenerator;
+import com.hospital.management.common.util.HospitalClock;
+import com.hospital.management.common.util.Money;
+import com.hospital.management.doctor.entity.Doctor;
+import com.hospital.management.doctor.repository.DoctorRepository;
+import com.hospital.management.notification.service.NotificationService;
+import com.hospital.management.patient.entity.Patient;
+import com.hospital.management.patient.repository.PatientRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.temporal.ChronoUnit;
+
+@Service
+@RequiredArgsConstructor
+public class AdmissionService {
+    private final AdmissionRepository admissionRepository;
+    private final BedRepository bedRepository;
+    private final BedAllocationRepository allocationRepository;
+    private final PatientRepository patientRepository;
+    private final DoctorRepository doctorRepository;
+    private final BillingService billingService;
+    private final NotificationService notificationService;
+    private final AuditService auditService;
+    private final CodeGenerator codeGenerator;
+
+    @Transactional
+    public Admission admit(Long patientId, Long doctorId, Long bedId, String diagnosis) {
+<span class="pc bpc" id="L41" title="2 of 4 branches missed.">        if (diagnosis == null || diagnosis.isBlank()) {</span>
+<span class="nc" id="L42">            throw BusinessException.badRequest(&quot;Admission diagnosis is required.&quot;);</span>
+        }
+<span class="fc" id="L44">        Patient patient = patientRepository.findById(patientId)</span>
+<span class="pc" id="L45">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Patient not found.&quot;));</span>
+<span class="fc" id="L46">        Doctor doctor = doctorRepository.findById(doctorId)</span>
+<span class="pc" id="L47">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Doctor not found.&quot;));</span>
+<span class="fc" id="L48">        Bed bed = bedRepository.lockById(bedId)</span>
+<span class="pc" id="L49">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Bed not found.&quot;));</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        if (bed.getStatus() != Bed.Status.AVAILABLE) {</span>
+<span class="fc" id="L51">            throw BusinessException.conflict(&quot;Bed &quot; + bed.getBedNumber() + &quot; is not available.&quot;);</span>
+        }
+<span class="fc" id="L53">        bed.setStatus(Bed.Status.OCCUPIED);</span>
+<span class="fc" id="L54">        Admission admission = new Admission();</span>
+<span class="fc" id="L55">        admission.setAdmissionCode(codeGenerator.next(&quot;ADM&quot;));</span>
+<span class="fc" id="L56">        admission.setPatient(patient);</span>
+<span class="fc" id="L57">        admission.setDoctor(doctor);</span>
+<span class="fc" id="L58">        admission.setWard(bed.getWard());</span>
+<span class="fc" id="L59">        admission.setBed(bed);</span>
+<span class="fc" id="L60">        admission.setDiagnosis(diagnosis.trim());</span>
+<span class="fc" id="L61">        admission.setStatus(Admission.Status.ADMITTED);</span>
+<span class="fc" id="L62">        admission.setAdmittedAt(HospitalClock.now());</span>
+<span class="fc" id="L63">        Admission saved = admissionRepository.save(admission);</span>
+<span class="fc" id="L64">        BedAllocation allocation = new BedAllocation();</span>
+<span class="fc" id="L65">        allocation.setBed(bed);</span>
+<span class="fc" id="L66">        allocation.setAdmission(saved);</span>
+<span class="fc" id="L67">        allocation.setPatient(patient);</span>
+<span class="fc" id="L68">        allocation.setStartedAt(saved.getAdmittedAt());</span>
+<span class="fc" id="L69">        allocation.setActive(true);</span>
+<span class="fc" id="L70">        allocationRepository.save(allocation);</span>
+<span class="fc" id="L71">        notificationService.notify(patient.getUser(), &quot;ADMISSION&quot;, &quot;Admitted&quot;,</span>
+<span class="fc" id="L72">                &quot;You have been admitted to &quot; + bed.getWard().getName() + &quot;, bed &quot; + bed.getBedNumber() + &quot;.&quot;);</span>
+<span class="fc" id="L73">        auditService.record(&quot;ADMITTED&quot;, &quot;Admission&quot;, saved.getAdmissionCode(), bed.getWard().getName() + &quot; &quot; + bed.getBedNumber());</span>
+<span class="fc" id="L74">        return saved;</span>
+    }
+
+    @Transactional
+    public Admission transfer(Long admissionId, Long newBedId) {
+<span class="nc" id="L79">        Admission admission = open(admissionId);</span>
+<span class="nc" id="L80">        Bed next = bedRepository.lockById(newBedId)</span>
+<span class="nc" id="L81">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Bed not found.&quot;));</span>
+<span class="nc bnc" id="L82" title="All 2 branches missed.">        if (next.getId().equals(admission.getBed().getId())) {</span>
+<span class="nc" id="L83">            throw BusinessException.badRequest(&quot;Choose a different bed.&quot;);</span>
+        }
+<span class="nc bnc" id="L85" title="All 2 branches missed.">        if (next.getStatus() != Bed.Status.AVAILABLE) {</span>
+<span class="nc" id="L86">            throw BusinessException.conflict(&quot;That bed is no longer available.&quot;);</span>
+        }
+<span class="nc" id="L88">        next.setStatus(Bed.Status.OCCUPIED);</span>
+<span class="nc" id="L89">        Bed previous = bedRepository.lockById(admission.getBed().getId()).orElseThrow();</span>
+<span class="nc" id="L90">        previous.setStatus(Bed.Status.AVAILABLE);</span>
+<span class="nc" id="L91">        allocationRepository.findByAdmissionIdAndActiveTrue(admission.getId()).ifPresent(current -&gt; {</span>
+<span class="nc" id="L92">            current.setActive(false);</span>
+<span class="nc" id="L93">            current.setEndedAt(HospitalClock.now());</span>
+<span class="nc" id="L94">        });</span>
+<span class="nc" id="L95">        admission.setBed(next);</span>
+<span class="nc" id="L96">        admission.setWard(next.getWard());</span>
+<span class="nc" id="L97">        admission.setStatus(Admission.Status.ADMITTED);</span>
+<span class="nc" id="L98">        BedAllocation allocation = new BedAllocation();</span>
+<span class="nc" id="L99">        allocation.setBed(next);</span>
+<span class="nc" id="L100">        allocation.setAdmission(admission);</span>
+<span class="nc" id="L101">        allocation.setPatient(admission.getPatient());</span>
+<span class="nc" id="L102">        allocation.setStartedAt(HospitalClock.now());</span>
+<span class="nc" id="L103">        allocation.setActive(true);</span>
+<span class="nc" id="L104">        allocationRepository.save(allocation);</span>
+<span class="nc" id="L105">        auditService.record(&quot;TRANSFERRED&quot;, &quot;Admission&quot;, admission.getAdmissionCode(), next.getWard().getName() + &quot; &quot; + next.getBedNumber());</span>
+<span class="nc" id="L106">        return admission;</span>
+    }
+
+    @Transactional
+    public Admission discharge(Long admissionId, String summary) {
+<span class="nc bnc" id="L111" title="All 4 branches missed.">        if (summary == null || summary.isBlank()) {</span>
+<span class="nc" id="L112">            throw BusinessException.badRequest(&quot;A discharge summary is required.&quot;);</span>
+        }
+<span class="nc" id="L114">        Admission admission = open(admissionId);</span>
+<span class="nc" id="L115">        admission.setStatus(Admission.Status.DISCHARGED);</span>
+<span class="nc" id="L116">        admission.setDischargedAt(HospitalClock.now());</span>
+<span class="nc" id="L117">        admission.setDischargeSummary(summary.trim());</span>
+<span class="nc" id="L118">        allocationRepository.findByAdmissionIdAndActiveTrue(admission.getId()).ifPresent(current -&gt; {</span>
+<span class="nc" id="L119">            current.setActive(false);</span>
+<span class="nc" id="L120">            current.setEndedAt(admission.getDischargedAt());</span>
+<span class="nc" id="L121">        });</span>
+<span class="nc" id="L122">        Bed bed = bedRepository.lockById(admission.getBed().getId()).orElseThrow();</span>
+<span class="nc" id="L123">        bed.setStatus(Bed.Status.AVAILABLE);</span>
+<span class="nc" id="L124">        long days = ChronoUnit.DAYS.between(admission.getAdmittedAt().toLocalDate(), admission.getDischargedAt().toLocalDate());</span>
+<span class="nc bnc" id="L125" title="All 2 branches missed.">        if (days &lt; 1) {</span>
+<span class="nc" id="L126">            days = 1;</span>
+        }
+<span class="nc" id="L128">        billingService.addCharge(admission.getPatient(), admission, &quot;BED&quot;,</span>
+<span class="nc" id="L129">                admission.getWard().getName() + &quot; · &quot; + days + &quot; day(s)&quot;, (int) days, admission.getWard().getDailyRate());</span>
+<span class="nc" id="L130">        notificationService.notify(admission.getPatient().getUser(), &quot;DISCHARGE&quot;, &quot;Discharged&quot;,</span>
+<span class="nc" id="L131">                &quot;Discharge summary is ready for &quot; + admission.getAdmissionCode() + &quot;.&quot;);</span>
+<span class="nc" id="L132">        auditService.record(&quot;DISCHARGED&quot;, &quot;Admission&quot;, admission.getAdmissionCode(), days + &quot; day(s)&quot;);</span>
+<span class="nc" id="L133">        return admission;</span>
+    }
+
+    private Admission open(Long id) {
+<span class="nc" id="L137">        Admission admission = admissionRepository.findById(id)</span>
+<span class="nc" id="L138">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Admission not found.&quot;));</span>
+<span class="nc bnc" id="L139" title="All 2 branches missed.">        if (admission.getStatus() == Admission.Status.DISCHARGED) {</span>
+<span class="nc" id="L140">            throw BusinessException.badRequest(&quot;This admission is already closed.&quot;);</span>
+        }
+<span class="nc" id="L142">        return admission;</span>
+    }
+
+    public String money(java.math.BigDecimal value) {
+<span class="nc" id="L146">        return Money.scale(value).toPlainString();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

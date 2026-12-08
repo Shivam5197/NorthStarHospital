@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GlobalExceptionHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.common.exception</a> &gt; <span class="el_source">GlobalExceptionHandler.java</span></div><h1>GlobalExceptionHandler.java</h1><pre class="source lang-java linenums">package com.hospital.management.common.exception;
+
+import com.hospital.management.common.response.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.servlet.ModelAndView;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+<span class="fc" id="L19">@Slf4j</span>
+@ControllerAdvice
+<span class="fc" id="L21">public class GlobalExceptionHandler {</span>
+
+    @ExceptionHandler(BusinessException.class)
+    public Object business(BusinessException ex, HttpServletRequest request) {
+<span class="pc bpc" id="L25" title="1 of 2 branches missed.">        if (isApi(request)) {</span>
+<span class="nc" id="L26">            return ResponseEntity.status(ex.getStatus()).body(ApiResponse.fail(ex.getMessage()));</span>
+        }
+<span class="fc" id="L28">        return page(ex.getStatus(), ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(PaymentGatewayException.class)
+    public Object payment(PaymentGatewayException ex, HttpServletRequest request) {
+<span class="nc" id="L33">        log.warn(&quot;Payment gateway error: {}&quot;, ex.getMessage());</span>
+<span class="nc bnc" id="L34" title="All 2 branches missed.">        if (isApi(request)) {</span>
+<span class="nc" id="L35">            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(ApiResponse.fail(ex.getMessage()));</span>
+        }
+<span class="nc" id="L37">        return page(HttpStatus.BAD_GATEWAY, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public Object validation(MethodArgumentNotValidException ex, HttpServletRequest request) {
+<span class="nc" id="L42">        Map&lt;String, String&gt; errors = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc bnc" id="L43" title="All 2 branches missed.">        for (FieldError field : ex.getBindingResult().getFieldErrors()) {</span>
+<span class="nc" id="L44">            errors.put(field.getField(), field.getDefaultMessage());</span>
+<span class="nc" id="L45">        }</span>
+<span class="nc" id="L46">        String message = errors.values().stream().findFirst().orElse(&quot;Invalid input&quot;);</span>
+<span class="nc bnc" id="L47" title="All 2 branches missed.">        if (isApi(request)) {</span>
+<span class="nc" id="L48">            return ResponseEntity.badRequest().body(new ApiResponse&lt;&gt;(false, message, errors, java.time.Instant.now()));</span>
+        }
+<span class="nc" id="L50">        return page(HttpStatus.BAD_REQUEST, message);</span>
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public Object conflict(DataIntegrityViolationException ex, HttpServletRequest request) {
+<span class="nc" id="L55">        log.debug(&quot;Data integrity violation&quot;, ex);</span>
+<span class="nc" id="L56">        String message = &quot;That record conflicts with an existing one. The slot, bed, or identifier may already be taken.&quot;;</span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">        if (isApi(request)) {</span>
+<span class="nc" id="L58">            return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.fail(message));</span>
+        }
+<span class="nc" id="L60">        return page(HttpStatus.CONFLICT, message);</span>
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public Object denied(AccessDeniedException ex, HttpServletRequest request) {
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if (isApi(request)) {</span>
+<span class="nc" id="L66">            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.fail(&quot;You do not have access to this resource.&quot;));</span>
+        }
+<span class="nc" id="L68">        return page(HttpStatus.FORBIDDEN, &quot;You do not have access to this page.&quot;);</span>
+    }
+
+    @ExceptionHandler(Exception.class)
+    public Object generic(Exception ex, HttpServletRequest request) {
+<span class="nc" id="L73">        log.error(&quot;Unhandled error on {}&quot;, request.getRequestURI(), ex);</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        if (isApi(request)) {</span>
+<span class="nc" id="L75">            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)</span>
+<span class="nc" id="L76">                    .body(ApiResponse.fail(&quot;Something went wrong. Please try again.&quot;));</span>
+        }
+<span class="nc" id="L78">        return page(HttpStatus.INTERNAL_SERVER_ERROR, &quot;Something went wrong. Please try again.&quot;);</span>
+    }
+
+    private static boolean isApi(HttpServletRequest request) {
+<span class="fc" id="L82">        String uri = request.getRequestURI();</span>
+<span class="pc bpc" id="L83" title="2 of 4 branches missed.">        return uri.startsWith(&quot;/api/&quot;) || uri.startsWith(&quot;/sim-gateway/&quot;);</span>
+    }
+
+    private static ModelAndView page(HttpStatus status, String message) {
+<span class="fc" id="L87">        ModelAndView mv = new ModelAndView(&quot;error/message&quot;);</span>
+<span class="fc" id="L88">        mv.addObject(&quot;message&quot;, message);</span>
+<span class="fc" id="L89">        mv.addObject(&quot;status&quot;, status.value());</span>
+<span class="fc" id="L90">        mv.setStatus(status);</span>
+<span class="fc" id="L91">        return mv;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

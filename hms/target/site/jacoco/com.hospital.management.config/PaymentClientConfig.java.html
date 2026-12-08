@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PaymentClientConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.config</a> &gt; <span class="el_source">PaymentClientConfig.java</span></div><h1>PaymentClientConfig.java</h1><pre class="source lang-java linenums">package com.hospital.management.config;
+
+import com.hospital.management.integration.paymentgateway.PaymentGatewayProperties;
+import io.netty.channel.ChannelOption;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
+import org.springframework.web.reactive.function.client.WebClient;
+import reactor.netty.http.client.HttpClient;
+
+import java.time.Duration;
+
+@Configuration
+<span class="fc" id="L14">public class PaymentClientConfig {</span>
+    @Bean
+    WebClient paymentWebClient(PaymentGatewayProperties properties) {
+<span class="pc bpc" id="L17" title="1 of 2 branches missed.">        Duration read = properties.getReadTimeout() == null ? Duration.ofSeconds(10) : properties.getReadTimeout();</span>
+<span class="pc bpc" id="L18" title="1 of 2 branches missed.">        int connectMs = (int) (properties.getConnectTimeout() == null ? 3000 : properties.getConnectTimeout().toMillis());</span>
+<span class="fc" id="L19">        HttpClient http = HttpClient.create()</span>
+<span class="fc" id="L20">                .responseTimeout(read)</span>
+<span class="fc" id="L21">                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, connectMs);</span>
+<span class="fc" id="L22">        return WebClient.builder()</span>
+<span class="fc" id="L23">                .baseUrl(properties.getBaseUrl())</span>
+<span class="fc" id="L24">                .clientConnector(new ReactorClientHttpConnector(http))</span>
+<span class="fc" id="L25">                .defaultHeader(properties.getApiKeyHeader(), properties.getApiKey())</span>
+<span class="fc" id="L26">                .build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <div class="card">
+        <table>
+            <tr><th>Request</th><th>Patient</th><th>Test</th><th>Status</th><th></th></tr>
+            <tr th:each="r : ${requests}">
+                <td th:text="${r.requestCode}"></td>
+                <td th:text="${r.patient.fullName()}"></td>
+                <td th:text="${r.test.name}"></td>
+                <td><span class="badge" th:text="${r.status}"></span></td>
+                <td>
+                    <form class="row" th:if="${r.status.name() == 'REQUESTED'}" th:action="@{/lab/{id}/accept(id=${r.id})}" method="post">
+                        <button class="btn small ghost" type="submit">Accept</button>
+                    </form>
+                    <form class="row" th:if="${r.status.name() != 'COMPLETED'}" th:action="@{/lab/{id}/result(id=${r.id})}" method="post">
+                        <input name="value" placeholder="Result" required style="width:140px">
+                        <input name="remarks" placeholder="Remarks" style="width:140px">
+                        <button class="btn small" type="submit">File</button>
+                    </form>
+                    <a th:if="${r.status.name() == 'COMPLETED'}" th:href="@{/documents/lab/{id}.pdf(id=${r.id})}">PDF</a>
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+</body>
+</html>

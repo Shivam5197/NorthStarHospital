@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ClinicalService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.medicalrecord.service</a> &gt; <span class="el_source">ClinicalService.java</span></div><h1>ClinicalService.java</h1><pre class="source lang-java linenums">package com.hospital.management.medicalrecord.service;
+
+import com.hospital.management.appointment.entity.Appointment;
+import com.hospital.management.appointment.repository.AppointmentRepository;
+import com.hospital.management.common.exception.BusinessException;
+import com.hospital.management.common.service.AuditService;
+import com.hospital.management.common.util.CodeGenerator;
+import com.hospital.management.doctor.entity.Doctor;
+import com.hospital.management.laboratory.entity.LabRequest;
+import com.hospital.management.laboratory.entity.LabTest;
+import com.hospital.management.laboratory.repository.LabRequestRepository;
+import com.hospital.management.laboratory.repository.LabTestRepository;
+import com.hospital.management.medicalrecord.entity.Diagnosis;
+import com.hospital.management.medicalrecord.entity.MedicalRecord;
+import com.hospital.management.medicalrecord.repository.DiagnosisRepository;
+import com.hospital.management.medicalrecord.repository.MedicalRecordRepository;
+import com.hospital.management.notification.service.NotificationService;
+import com.hospital.management.patient.entity.Patient;
+import com.hospital.management.patient.repository.PatientRepository;
+import com.hospital.management.patient.service.PatientAccess;
+import com.hospital.management.prescription.entity.Prescription;
+import com.hospital.management.prescription.entity.PrescriptionItem;
+import com.hospital.management.prescription.repository.PrescriptionRepository;
+import com.hospital.management.radiology.entity.RadiologyRequest;
+import com.hospital.management.radiology.repository.RadiologyRequestRepository;
+import com.hospital.management.security.CurrentUser;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class ClinicalService {
+    private final MedicalRecordRepository medicalRecordRepository;
+    private final DiagnosisRepository diagnosisRepository;
+    private final PrescriptionRepository prescriptionRepository;
+    private final LabRequestRepository labRequestRepository;
+    private final LabTestRepository labTestRepository;
+    private final RadiologyRequestRepository radiologyRequestRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final PatientRepository patientRepository;
+    private final PatientAccess patientAccess;
+    private final CurrentUser currentUser;
+    private final CodeGenerator codeGenerator;
+    private final NotificationService notificationService;
+    private final AuditService auditService;
+
+    @Transactional
+    public MedicalRecord recordConsultation(Long patientId, Long appointmentId, String complaint, String notes,
+                                            String diagnosis, String plan) {
+<span class="fc" id="L51">        Doctor doctor = currentUser.requireDoctor();</span>
+<span class="fc" id="L52">        Patient patient = loadVisible(patientId);</span>
+<span class="fc" id="L53">        Appointment appointment = null;</span>
+<span class="pc bpc" id="L54" title="1 of 2 branches missed.">        if (appointmentId != null) {</span>
+<span class="nc" id="L55">            appointment = appointmentRepository.findById(appointmentId)</span>
+<span class="nc" id="L56">                    .orElseThrow(() -&gt; BusinessException.notFound(&quot;Appointment not found.&quot;));</span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">            if (!appointment.getDoctor().getId().equals(doctor.getId())) {</span>
+<span class="nc" id="L58">                throw BusinessException.forbidden(&quot;This appointment belongs to another doctor.&quot;);</span>
+            }
+<span class="nc bnc" id="L60" title="All 4 branches missed.">            if (appointment.getStatus() == Appointment.Status.SCHEDULED || appointment.getStatus() == Appointment.Status.CHECKED_IN) {</span>
+<span class="nc" id="L61">                appointment.setStatus(Appointment.Status.IN_PROGRESS);</span>
+            }
+        }
+<span class="fc" id="L64">        MedicalRecord record = new MedicalRecord();</span>
+<span class="fc" id="L65">        record.setRecordCode(codeGenerator.next(&quot;REC&quot;));</span>
+<span class="fc" id="L66">        record.setPatient(patient);</span>
+<span class="fc" id="L67">        record.setDoctor(doctor);</span>
+<span class="fc" id="L68">        record.setAppointment(appointment);</span>
+<span class="fc" id="L69">        record.setChiefComplaint(complaint);</span>
+<span class="fc" id="L70">        record.setClinicalNotes(notes);</span>
+<span class="fc" id="L71">        record.setDiagnosisSummary(diagnosis);</span>
+<span class="fc" id="L72">        record.setTreatmentPlan(plan);</span>
+<span class="fc" id="L73">        MedicalRecord saved = medicalRecordRepository.save(record);</span>
+<span class="pc bpc" id="L74" title="2 of 4 branches missed.">        if (diagnosis != null &amp;&amp; !diagnosis.isBlank()) {</span>
+<span class="fc" id="L75">            Diagnosis dx = new Diagnosis();</span>
+<span class="fc" id="L76">            dx.setMedicalRecord(saved);</span>
+<span class="fc" id="L77">            dx.setPatient(patient);</span>
+<span class="fc" id="L78">            dx.setDescription(diagnosis.trim());</span>
+<span class="fc" id="L79">            diagnosisRepository.save(dx);</span>
+        }
+<span class="fc" id="L81">        auditService.record(&quot;CLINICAL_NOTE&quot;, &quot;MedicalRecord&quot;, saved.getRecordCode(), patient.getPatientCode());</span>
+<span class="fc" id="L82">        return saved;</span>
+    }
+
+    @Transactional
+    public Prescription prescribe(Long patientId, Long recordId, String notes, String medicine, String dosage,
+                                  String frequency, int days, String instructions) {
+<span class="fc" id="L88">        Doctor doctor = currentUser.requireDoctor();</span>
+<span class="fc" id="L89">        Patient patient = loadVisible(patientId);</span>
+<span class="pc bpc" id="L90" title="4 of 8 branches missed.">        if (medicine == null || medicine.isBlank() || dosage == null || dosage.isBlank()) {</span>
+<span class="nc" id="L91">            throw BusinessException.badRequest(&quot;Medicine name and dosage are required.&quot;);</span>
+        }
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">        if (days &lt; 1) {</span>
+<span class="nc" id="L94">            throw BusinessException.badRequest(&quot;Duration must be at least one day.&quot;);</span>
+        }
+<span class="fc" id="L96">        Prescription prescription = new Prescription();</span>
+<span class="fc" id="L97">        prescription.setPrescriptionCode(codeGenerator.next(&quot;RX&quot;));</span>
+<span class="fc" id="L98">        prescription.setPatient(patient);</span>
+<span class="fc" id="L99">        prescription.setDoctor(doctor);</span>
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        if (recordId != null) {</span>
+<span class="nc" id="L101">            prescription.setMedicalRecord(medicalRecordRepository.findById(recordId).orElse(null));</span>
+        }
+<span class="fc" id="L103">        prescription.setNotes(notes);</span>
+<span class="fc" id="L104">        prescription.setStatus(Prescription.Status.ACTIVE);</span>
+<span class="fc" id="L105">        PrescriptionItem item = new PrescriptionItem();</span>
+<span class="fc" id="L106">        item.setPrescription(prescription);</span>
+<span class="fc" id="L107">        item.setMedicineName(medicine.trim());</span>
+<span class="fc" id="L108">        item.setDosage(dosage.trim());</span>
+<span class="pc bpc" id="L109" title="2 of 4 branches missed.">        item.setFrequency(frequency == null || frequency.isBlank() ? &quot;As directed&quot; : frequency.trim());</span>
+<span class="fc" id="L110">        item.setDurationDays(days);</span>
+<span class="fc" id="L111">        item.setInstructions(instructions);</span>
+<span class="fc" id="L112">        prescription.getItems().add(item);</span>
+<span class="fc" id="L113">        Prescription saved = prescriptionRepository.save(prescription);</span>
+<span class="fc" id="L114">        notificationService.notify(patient.getUser(), &quot;PRESCRIPTION&quot;, &quot;New prescription&quot;,</span>
+<span class="fc" id="L115">                saved.getPrescriptionCode() + &quot;: &quot; + item.getMedicineName() + &quot; &quot; + item.getDosage());</span>
+<span class="fc" id="L116">        auditService.record(&quot;PRESCRIPTION_CREATED&quot;, &quot;Prescription&quot;, saved.getPrescriptionCode(), item.getMedicineName());</span>
+<span class="fc" id="L117">        return saved;</span>
+    }
+
+    @Transactional
+    public LabRequest requestLab(Long patientId, Long testId, String notes) {
+<span class="fc" id="L122">        Doctor doctor = currentUser.requireDoctor();</span>
+<span class="fc" id="L123">        Patient patient = loadVisible(patientId);</span>
+<span class="fc" id="L124">        LabTest test = labTestRepository.findById(testId)</span>
+<span class="pc" id="L125">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Laboratory test not found.&quot;));</span>
+<span class="fc" id="L126">        LabRequest request = new LabRequest();</span>
+<span class="fc" id="L127">        request.setRequestCode(codeGenerator.next(&quot;LAB&quot;));</span>
+<span class="fc" id="L128">        request.setPatient(patient);</span>
+<span class="fc" id="L129">        request.setDoctor(doctor);</span>
+<span class="fc" id="L130">        request.setTest(test);</span>
+<span class="fc" id="L131">        request.setClinicalNotes(notes);</span>
+<span class="fc" id="L132">        request.setStatus(LabRequest.Status.REQUESTED);</span>
+<span class="fc" id="L133">        LabRequest saved = labRequestRepository.save(request);</span>
+<span class="fc" id="L134">        notificationService.notify(patient.getUser(), &quot;LAB&quot;, &quot;Laboratory test ordered&quot;,</span>
+<span class="fc" id="L135">                test.getName() + &quot; (&quot; + saved.getRequestCode() + &quot;) has been requested.&quot;);</span>
+<span class="fc" id="L136">        auditService.record(&quot;LAB_REQUESTED&quot;, &quot;LabRequest&quot;, saved.getRequestCode(), test.getName());</span>
+<span class="fc" id="L137">        return saved;</span>
+    }
+
+    @Transactional
+    public RadiologyRequest requestImaging(Long patientId, RadiologyRequest.Modality modality, String bodyPart, String notes) {
+<span class="nc" id="L142">        Doctor doctor = currentUser.requireDoctor();</span>
+<span class="nc" id="L143">        Patient patient = loadVisible(patientId);</span>
+<span class="nc" id="L144">        RadiologyRequest request = new RadiologyRequest();</span>
+<span class="nc" id="L145">        request.setRequestCode(codeGenerator.next(&quot;RAD&quot;));</span>
+<span class="nc" id="L146">        request.setPatient(patient);</span>
+<span class="nc" id="L147">        request.setDoctor(doctor);</span>
+<span class="nc" id="L148">        request.setModality(modality);</span>
+<span class="nc" id="L149">        request.setBodyPart(bodyPart);</span>
+<span class="nc" id="L150">        request.setClinicalNotes(notes);</span>
+<span class="nc" id="L151">        request.setStatus(RadiologyRequest.Status.REQUESTED);</span>
+<span class="nc" id="L152">        RadiologyRequest saved = radiologyRequestRepository.save(request);</span>
+<span class="nc" id="L153">        notificationService.notify(patient.getUser(), &quot;RADIOLOGY&quot;, &quot;Imaging requested&quot;,</span>
+<span class="nc" id="L154">                modality + &quot; &quot; + bodyPart + &quot; (&quot; + saved.getRequestCode() + &quot;)&quot;);</span>
+<span class="nc" id="L155">        auditService.record(&quot;IMAGING_REQUESTED&quot;, &quot;RadiologyRequest&quot;, saved.getRequestCode(), modality.name());</span>
+<span class="nc" id="L156">        return saved;</span>
+    }
+
+    private Patient loadVisible(Long patientId) {
+<span class="fc" id="L160">        Patient patient = patientRepository.findById(patientId)</span>
+<span class="pc" id="L161">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Patient not found.&quot;));</span>
+<span class="fc" id="L162">        patientAccess.assertCanView(patient);</span>
+<span class="fc" id="L163">        return patient;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

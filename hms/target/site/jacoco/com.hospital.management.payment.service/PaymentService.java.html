@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PaymentService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.payment.service</a> &gt; <span class="el_source">PaymentService.java</span></div><h1>PaymentService.java</h1><pre class="source lang-java linenums">package com.hospital.management.payment.service;
+
+import com.hospital.management.billing.entity.Invoice;
+import com.hospital.management.billing.service.BillingService;
+import com.hospital.management.common.exception.BusinessException;
+import com.hospital.management.common.exception.PaymentGatewayException;
+import com.hospital.management.common.service.AuditService;
+import com.hospital.management.common.util.CodeGenerator;
+import com.hospital.management.common.util.HospitalClock;
+import com.hospital.management.integration.paymentgateway.PaymentGatewayClient;
+import com.hospital.management.integration.paymentgateway.PaymentGatewayProperties;
+import com.hospital.management.notification.service.NotificationService;
+import com.hospital.management.patient.service.PatientAccess;
+import com.hospital.management.payment.entity.Payment;
+import com.hospital.management.payment.entity.Refund;
+import com.hospital.management.payment.repository.PaymentRepository;
+import com.hospital.management.payment.repository.RefundRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.Optional;
+
+@Service
+@RequiredArgsConstructor
+public class PaymentService {
+    private final PaymentRepository paymentRepository;
+    private final RefundRepository refundRepository;
+    private final BillingService billingService;
+    private final PaymentGatewayClient gatewayClient;
+    private final PaymentGatewayProperties properties;
+    private final PatientAccess patientAccess;
+    private final NotificationService notificationService;
+    private final AuditService auditService;
+    private final CodeGenerator codeGenerator;
+
+<span class="fc" id="L42">    public record StartedPayment(Payment payment, String checkoutUrl) {}</span>
+
+    @Transactional
+    public StartedPayment initiate(Long invoiceId) {
+<span class="fc" id="L46">        Invoice invoice = billingService.get(invoiceId);</span>
+<span class="fc" id="L47">        patientAccess.assertCanView(invoice.getPatient());</span>
+<span class="pc bpc" id="L48" title="2 of 4 branches missed.">        if (invoice.getStatus() == Invoice.Status.PAID || invoice.getStatus() == Invoice.Status.CANCELLED) {</span>
+<span class="nc" id="L49">            throw BusinessException.badRequest(&quot;This invoice is not open for payment.&quot;);</span>
+        }
+<span class="fc" id="L51">        var balance = billingService.balance(invoice);</span>
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">        if (balance.signum() &lt;= 0) {</span>
+<span class="nc" id="L53">            throw BusinessException.badRequest(&quot;Nothing is due on this invoice.&quot;);</span>
+        }
+<span class="fc" id="L55">        Optional&lt;Payment&gt; pending = paymentRepository.findFirstByInvoiceIdAndStatusOrderByCreatedAtDesc(</span>
+<span class="fc" id="L56">                invoice.getId(), Payment.Status.PENDING);</span>
+<span class="pc bpc" id="L57" title="3 of 4 branches missed.">        if (pending.isPresent() &amp;&amp; pending.get().getGatewayReference() != null) {</span>
+<span class="nc" id="L58">            return new StartedPayment(pending.get(), checkoutUrl(pending.get().getGatewayReference()));</span>
+        }
+<span class="fc" id="L60">        Payment payment = new Payment();</span>
+<span class="fc" id="L61">        payment.setPaymentCode(codeGenerator.next(&quot;PAY&quot;));</span>
+<span class="fc" id="L62">        payment.setInvoice(invoice);</span>
+<span class="fc" id="L63">        payment.setAmount(balance);</span>
+<span class="fc" id="L64">        payment.setStatus(Payment.Status.PENDING);</span>
+<span class="fc" id="L65">        payment.setIdempotencyKey(payment.getPaymentCode());</span>
+<span class="fc" id="L66">        payment = paymentRepository.save(payment);</span>
+        try {
+<span class="fc" id="L68">            PaymentGatewayClient.GatewayPayment created = gatewayClient.createPayment(</span>
+<span class="fc" id="L69">                    invoice.getInvoiceCode(), balance, &quot;/api/payments/webhook&quot;);</span>
+<span class="fc" id="L70">            payment.setGatewayReference(created.reference());</span>
+<span class="fc" id="L71">            auditService.record(&quot;PAYMENT_INITIATED&quot;, &quot;Payment&quot;, payment.getPaymentCode(), created.reference());</span>
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">            String url = created.checkoutUrl() == null ? checkoutUrl(created.reference()) : created.checkoutUrl();</span>
+<span class="fc" id="L73">            return new StartedPayment(payment, url);</span>
+<span class="nc" id="L74">        } catch (PaymentGatewayException ex) {</span>
+<span class="nc" id="L75">            payment.setStatus(Payment.Status.FAILED);</span>
+<span class="nc" id="L76">            payment.setFailureReason(&quot;Gateway unavailable&quot;);</span>
+<span class="nc" id="L77">            throw ex;</span>
+        }
+    }
+
+    @Transactional
+    public Payment verifyAndApply(String reference) {
+<span class="fc" id="L83">        Payment payment = paymentRepository.findByGatewayReference(reference)</span>
+<span class="pc" id="L84">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Unknown payment reference.&quot;));</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (payment.getStatus() != Payment.Status.PENDING) {</span>
+<span class="fc" id="L86">            return payment;</span>
+        }
+<span class="fc" id="L88">        PaymentGatewayClient.GatewayStatus status = gatewayClient.fetchStatus(reference);</span>
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">        if (!reference.equals(status.reference())) {</span>
+<span class="nc" id="L90">            throw new PaymentGatewayException(&quot;Gateway status reference did not match.&quot;);</span>
+        }
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (&quot;SUCCESS&quot;.equalsIgnoreCase(status.status())) {</span>
+<span class="fc" id="L93">            payment.setStatus(Payment.Status.SUCCESS);</span>
+<span class="fc" id="L94">            payment.setPaidAt(HospitalClock.now());</span>
+<span class="fc" id="L95">            billingService.refreshStatus(payment.getInvoice());</span>
+<span class="fc" id="L96">            notificationService.notify(payment.getInvoice().getPatient().getUser(), &quot;PAYMENT&quot;, &quot;Payment received&quot;,</span>
+<span class="fc" id="L97">                    payment.getPaymentCode() + &quot; for &quot; + payment.getInvoice().getInvoiceCode() + &quot; is confirmed.&quot;);</span>
+<span class="fc" id="L98">            auditService.record(&quot;PAYMENT_SUCCESS&quot;, &quot;Payment&quot;, payment.getPaymentCode(), reference);</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">        } else if (&quot;FAILED&quot;.equalsIgnoreCase(status.status())) {</span>
+<span class="fc" id="L100">            payment.setStatus(Payment.Status.FAILED);</span>
+<span class="fc" id="L101">            payment.setFailureReason(&quot;Declined by gateway&quot;);</span>
+<span class="fc" id="L102">            notificationService.notify(payment.getInvoice().getPatient().getUser(), &quot;PAYMENT&quot;, &quot;Payment failed&quot;,</span>
+<span class="fc" id="L103">                    &quot;Payment for &quot; + payment.getInvoice().getInvoiceCode() + &quot; was not completed.&quot;);</span>
+<span class="fc" id="L104">            auditService.record(&quot;PAYMENT_FAILED&quot;, &quot;Payment&quot;, payment.getPaymentCode(), reference);</span>
+        }
+<span class="fc" id="L106">        return payment;</span>
+    }
+
+    @Transactional
+    public Payment handleWebhook(String reference, String claimedStatus, String signature) {
+<span class="pc bpc" id="L111" title="3 of 6 branches missed.">        if (reference == null || claimedStatus == null || signature == null) {</span>
+<span class="nc" id="L112">            throw BusinessException.badRequest(&quot;Incomplete webhook.&quot;);</span>
+        }
+<span class="fc" id="L114">        String expected = sign(reference, claimedStatus);</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (!MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), signature.getBytes(StandardCharsets.UTF_8))) {</span>
+<span class="fc" id="L116">            throw BusinessException.forbidden(&quot;Webhook signature is invalid.&quot;);</span>
+        }
+<span class="fc" id="L118">        return verifyAndApply(reference);</span>
+    }
+
+    @Transactional
+    public Refund refund(Long paymentId, String reason) {
+<span class="fc" id="L123">        Payment payment = paymentRepository.findById(paymentId)</span>
+<span class="pc" id="L124">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Payment not found.&quot;));</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">        if (payment.getStatus() != Payment.Status.SUCCESS) {</span>
+<span class="nc" id="L126">            throw BusinessException.badRequest(&quot;Only a successful payment can be refunded.&quot;);</span>
+        }
+<span class="fc" id="L128">        PaymentGatewayClient.GatewayRefund gatewayRefund = gatewayClient.refund(</span>
+<span class="fc" id="L129">                payment.getGatewayReference(), payment.getAmount(), reason);</span>
+<span class="pc bpc" id="L130" title="2 of 4 branches missed.">        if (!&quot;COMPLETED&quot;.equalsIgnoreCase(gatewayRefund.status()) &amp;&amp; !&quot;SUCCESS&quot;.equalsIgnoreCase(gatewayRefund.status())) {</span>
+<span class="nc" id="L131">            throw new PaymentGatewayException(&quot;Gateway did not confirm the refund.&quot;);</span>
+        }
+<span class="fc" id="L133">        Refund refund = new Refund();</span>
+<span class="fc" id="L134">        refund.setRefundCode(codeGenerator.next(&quot;REF&quot;));</span>
+<span class="fc" id="L135">        refund.setPayment(payment);</span>
+<span class="fc" id="L136">        refund.setAmount(payment.getAmount());</span>
+<span class="fc" id="L137">        refund.setReason(reason);</span>
+<span class="fc" id="L138">        refund.setStatus(Refund.Status.COMPLETED);</span>
+<span class="fc" id="L139">        refund.setGatewayRefundRef(gatewayRefund.refundReference());</span>
+<span class="fc" id="L140">        Refund saved = refundRepository.save(refund);</span>
+<span class="fc" id="L141">        payment.setStatus(Payment.Status.REFUNDED);</span>
+<span class="fc" id="L142">        billingService.refreshStatus(payment.getInvoice());</span>
+<span class="fc" id="L143">        notificationService.notify(payment.getInvoice().getPatient().getUser(), &quot;PAYMENT&quot;, &quot;Refund completed&quot;,</span>
+<span class="fc" id="L144">                saved.getRefundCode() + &quot; for &quot; + payment.getPaymentCode());</span>
+<span class="fc" id="L145">        auditService.record(&quot;REFUND&quot;, &quot;Refund&quot;, saved.getRefundCode(), payment.getPaymentCode());</span>
+<span class="fc" id="L146">        return saved;</span>
+    }
+
+    public String sign(String reference, String status) {
+        try {
+<span class="fc" id="L151">            Mac mac = Mac.getInstance(&quot;HmacSHA256&quot;);</span>
+<span class="fc" id="L152">            mac.init(new SecretKeySpec(properties.getWebhookSecret().getBytes(StandardCharsets.UTF_8), &quot;HmacSHA256&quot;));</span>
+<span class="fc" id="L153">            byte[] raw = mac.doFinal((reference + &quot;|&quot; + status).getBytes(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L154">            return HexFormat.of().formatHex(raw);</span>
+<span class="nc" id="L155">        } catch (Exception ex) {</span>
+<span class="nc" id="L156">            throw new IllegalStateException(&quot;Could not sign webhook payload&quot;, ex);</span>
+        }
+    }
+
+    private String checkoutUrl(String reference) {
+<span class="nc" id="L161">        return properties.getBaseUrl() + &quot;/checkout/&quot; + reference;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

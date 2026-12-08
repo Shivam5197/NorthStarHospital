@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <div class="row" style="margin-bottom:12px">
+        <form class="row" method="get">
+            <input name="q" th:value="${q}" placeholder="Name, phone or patient ID" style="width:260px">
+            <button class="btn" type="submit">Search</button>
+        </form>
+        <a sec:authorize="hasAnyRole('SUPER_ADMIN','ADMIN','RECEPTIONIST')" class="btn" th:href="@{/patients/new}">Register</a>
+    </div>
+    <div class="card">
+        <p class="muted" th:if="${#lists.isEmpty(patients)}">No patients match.</p>
+        <table th:if="${!#lists.isEmpty(patients)}">
+            <tr><th>ID</th><th>Name</th><th>Phone</th><th>Blood</th><th></th></tr>
+            <tr th:each="p : ${patients}">
+                <td th:text="${p.patientCode}"></td>
+                <td th:text="${p.fullName()}"></td>
+                <td th:text="${p.phone}"></td>
+                <td th:text="${p.bloodGroup}"></td>
+                <td><a th:href="@{/patients/{id}(id=${p.id})}">Chart</a></td>
+            </tr>
+        </table>
+    </div>
+</div>
+</body>
+</html>

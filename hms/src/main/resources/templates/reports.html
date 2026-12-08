@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <div class="grid stats">
+        <a class="card stat" th:href="@{/reports/patients.csv}"><div class="label">Register</div><div class="value">CSV</div><div class="hint">Every patient on the books</div></a>
+        <a class="card stat" th:href="@{/dashboard}"><div class="label">Today</div><div class="value">Board</div><div class="hint">Appointments, beds, collections</div></a>
+        <a class="card stat" th:href="@{/finance}"><div class="label">Revenue</div><div class="value">Bills</div><div class="hint">Invoices, payments, refunds</div></a>
+        <a class="card stat" th:href="@{/beds}"><div class="label">Occupancy</div><div class="value">Beds</div><div class="hint">Ward-wise availability</div></a>
+    </div>
+    <div class="card" style="margin-top:16px">
+        <h3>Documents</h3>
+        <p>Prescriptions, laboratory reports, imaging reports, discharge summaries, and invoices download as PDF from the patient chart, the laboratory, radiology, and the invoice itself. Each file is checked against the signed-in person's authority before it is built.</p>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HospitalApiController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.api</a> &gt; <span class="el_source">HospitalApiController.java</span></div><h1>HospitalApiController.java</h1><pre class="source lang-java linenums">package com.hospital.management.api;
+
+import com.hospital.management.appointment.service.AppointmentService;
+import com.hospital.management.common.response.ApiResponse;
+import com.hospital.management.dashboard.DashboardService;
+import com.hospital.management.patient.entity.Patient;
+import com.hospital.management.patient.repository.PatientRepository;
+import com.hospital.management.patient.service.PatientAccess;
+import com.hospital.management.payment.service.PaymentService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Map;
+
+@RestController
+@RequestMapping(&quot;/api&quot;)
+@RequiredArgsConstructor
+@Tag(name = &quot;Hospital&quot;)
+public class HospitalApiController {
+    private final PatientRepository patientRepository;
+    private final PatientAccess patientAccess;
+    private final AppointmentService appointmentService;
+    private final DashboardService dashboardService;
+    private final PaymentService paymentService;
+
+<span class="nc" id="L38">    public record BookRequest(@NotNull Long patientId, @NotNull Long doctorId,</span>
+                              @NotNull @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime slot,
+                              String reason) {}
+
+<span class="nc" id="L42">    public record WebhookRequest(@NotBlank String reference, @NotBlank String status, @NotBlank String signature) {}</span>
+
+    @GetMapping(&quot;/dashboard&quot;)
+    @Operation(summary = &quot;Role-wide operational counts&quot;)
+    public ApiResponse&lt;DashboardService.Stats&gt; dashboard() {
+<span class="nc" id="L47">        return ApiResponse.ok(dashboardService.stats(), &quot;Dashboard&quot;);</span>
+    }
+
+    @GetMapping(&quot;/patients/{id}&quot;)
+    @Operation(summary = &quot;Patient profile, scoped to the caller's authority&quot;)
+    public ApiResponse&lt;Map&lt;String, Object&gt;&gt; patient(@PathVariable Long id) {
+<span class="nc" id="L53">        Patient patient = patientRepository.findById(id).orElseThrow(</span>
+<span class="nc" id="L54">                () -&gt; com.hospital.management.common.exception.BusinessException.notFound(&quot;Patient not found.&quot;));</span>
+<span class="nc" id="L55">        patientAccess.assertCanView(patient);</span>
+<span class="nc" id="L56">        return ApiResponse.ok(Map.of(</span>
+<span class="nc" id="L57">                &quot;id&quot;, patient.getId(),</span>
+<span class="nc" id="L58">                &quot;patientCode&quot;, patient.getPatientCode(),</span>
+<span class="nc" id="L59">                &quot;name&quot;, patient.fullName(),</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">                &quot;bloodGroup&quot;, patient.getBloodGroup() == null ? &quot;&quot; : patient.getBloodGroup(),</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">                &quot;allergies&quot;, patient.getAllergies() == null ? &quot;&quot; : patient.getAllergies()</span>
+        ), &quot;Patient&quot;);
+    }
+
+    @GetMapping(&quot;/doctors/{id}/slots&quot;)
+    @Operation(summary = &quot;Open consultation slots for a doctor on a date&quot;)
+    public ApiResponse&lt;?&gt; slots(@PathVariable Long id, @org.springframework.web.bind.annotation.RequestParam
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+<span class="nc" id="L69">        return ApiResponse.ok(appointmentService.openSlots(id, date), &quot;Slots&quot;);</span>
+    }
+
+    @PostMapping(&quot;/appointments&quot;)
+    @Operation(summary = &quot;Book an appointment. Rejects double-booking.&quot;)
+    public ApiResponse&lt;?&gt; book(@RequestBody BookRequest request) {
+<span class="nc" id="L75">        var appointment = appointmentService.book(request.patientId(), request.doctorId(), request.slot(), request.reason());</span>
+<span class="nc" id="L76">        return ApiResponse.ok(Map.of(&quot;code&quot;, appointment.getAppointmentCode(), &quot;when&quot;, appointment.getAppointmentDateTime()), &quot;Booked&quot;);</span>
+    }
+
+    @PostMapping(&quot;/payments/initiate/{invoiceId}&quot;)
+    @Operation(summary = &quot;Start a gateway payment. Does not trust the browser for success.&quot;)
+    public ApiResponse&lt;?&gt; pay(@PathVariable Long invoiceId) {
+<span class="nc" id="L82">        var started = paymentService.initiate(invoiceId);</span>
+<span class="nc" id="L83">        return ApiResponse.ok(Map.of(</span>
+<span class="nc" id="L84">                &quot;paymentCode&quot;, started.payment().getPaymentCode(),</span>
+<span class="nc" id="L85">                &quot;reference&quot;, started.payment().getGatewayReference(),</span>
+<span class="nc" id="L86">                &quot;checkoutUrl&quot;, started.checkoutUrl()</span>
+        ), &quot;Payment started&quot;);
+    }
+
+    @PostMapping(&quot;/payments/webhook&quot;)
+    @Operation(summary = &quot;Idempotent gateway webhook. Signature is checked, then status is re-fetched.&quot;)
+    public ApiResponse&lt;?&gt; webhook(@RequestBody WebhookRequest request) {
+<span class="nc" id="L93">        var payment = paymentService.handleWebhook(request.reference(), request.status(), request.signature());</span>
+<span class="nc" id="L94">        return ApiResponse.ok(Map.of(&quot;paymentCode&quot;, payment.getPaymentCode(), &quot;status&quot;, payment.getStatus()), &quot;Processed&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AppointmentService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.appointment.service</a> &gt; <span class="el_source">AppointmentService.java</span></div><h1>AppointmentService.java</h1><pre class="source lang-java linenums">package com.hospital.management.appointment.service;
+
+import com.hospital.management.appointment.entity.Appointment;
+import com.hospital.management.appointment.repository.AppointmentRepository;
+import com.hospital.management.billing.service.BillingService;
+import com.hospital.management.common.enums.RoleName;
+import com.hospital.management.common.exception.BusinessException;
+import com.hospital.management.common.service.AuditService;
+import com.hospital.management.common.util.CodeGenerator;
+import com.hospital.management.common.util.HospitalClock;
+import com.hospital.management.doctor.entity.Doctor;
+import com.hospital.management.doctor.entity.DoctorLeave;
+import com.hospital.management.doctor.entity.DoctorSchedule;
+import com.hospital.management.doctor.repository.DoctorLeaveRepository;
+import com.hospital.management.doctor.repository.DoctorRepository;
+import com.hospital.management.doctor.repository.DoctorScheduleRepository;
+import com.hospital.management.notification.service.NotificationService;
+import com.hospital.management.patient.entity.Patient;
+import com.hospital.management.patient.repository.PatientRepository;
+import com.hospital.management.patient.service.PatientAccess;
+import com.hospital.management.security.CurrentUser;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class AppointmentService {
+    private final AppointmentRepository appointmentRepository;
+    private final DoctorRepository doctorRepository;
+    private final DoctorScheduleRepository scheduleRepository;
+    private final DoctorLeaveRepository leaveRepository;
+    private final PatientRepository patientRepository;
+    private final PatientAccess patientAccess;
+    private final BillingService billingService;
+    private final NotificationService notificationService;
+    private final AuditService auditService;
+    private final CodeGenerator codeGenerator;
+    private final CurrentUser currentUser;
+
+    @Value(&quot;${app.cancel-window-hours:2}&quot;)
+    private int cancelWindowHours;
+
+    public List&lt;LocalDateTime&gt; openSlots(Long doctorId, LocalDate date) {
+<span class="nc" id="L52">        Doctor doctor = doctorRepository.findById(doctorId)</span>
+<span class="nc" id="L53">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Doctor not found.&quot;));</span>
+<span class="nc bnc" id="L54" title="All 2 branches missed.">        if (onLeave(doctor, date)) {</span>
+<span class="nc" id="L55">            return List.of();</span>
+        }
+<span class="nc" id="L57">        List&lt;DoctorSchedule&gt; schedules = scheduleRepository.findByDoctorIdAndDayOfWeek(doctorId, date.getDayOfWeek().getValue());</span>
+<span class="nc" id="L58">        List&lt;LocalDateTime&gt; slots = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L59">        LocalDateTime now = HospitalClock.now();</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        for (DoctorSchedule schedule : schedules) {</span>
+<span class="nc" id="L61">            LocalTime cursor = schedule.getStartTime();</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">            while (cursor.isBefore(schedule.getEndTime())) {</span>
+<span class="nc" id="L63">                LocalDateTime slot = LocalDateTime.of(date, cursor);</span>
+<span class="nc bnc" id="L64" title="All 4 branches missed.">                if (slot.isAfter(now) &amp;&amp; !appointmentRepository.existsBySlotKey(slotKey(doctorId, slot))) {</span>
+<span class="nc" id="L65">                    slots.add(slot);</span>
+                }
+<span class="nc" id="L67">                cursor = cursor.plusMinutes(schedule.getSlotMinutes());</span>
+<span class="nc" id="L68">            }</span>
+<span class="nc" id="L69">        }</span>
+<span class="nc" id="L70">        return slots;</span>
+    }
+
+    @Transactional
+    public Appointment book(Long patientId, Long doctorId, LocalDateTime slot, String reason) {
+<span class="fc" id="L75">        Patient patient = patientRepository.findById(patientId)</span>
+<span class="pc" id="L76">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Patient not found.&quot;));</span>
+<span class="fc" id="L77">        assertCanBook(patient);</span>
+<span class="fc" id="L78">        Doctor doctor = doctorRepository.findById(doctorId)</span>
+<span class="pc" id="L79">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Doctor not found.&quot;));</span>
+<span class="pc bpc" id="L80" title="1 of 2 branches missed.">        if (!doctor.isActive()) {</span>
+<span class="nc" id="L81">            throw BusinessException.badRequest(&quot;This doctor is not accepting appointments.&quot;);</span>
+        }
+<span class="fc" id="L83">        validateSlot(doctor, slot);</span>
+<span class="fc" id="L84">        String key = slotKey(doctor.getId(), slot);</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (appointmentRepository.existsBySlotKey(key)) {</span>
+<span class="fc" id="L86">            throw BusinessException.conflict(&quot;That slot is already booked. Choose another time.&quot;);</span>
+        }
+<span class="fc" id="L88">        Appointment appointment = new Appointment();</span>
+<span class="fc" id="L89">        appointment.setAppointmentCode(codeGenerator.next(&quot;APT&quot;));</span>
+<span class="fc" id="L90">        appointment.setPatient(patient);</span>
+<span class="fc" id="L91">        appointment.setDoctor(doctor);</span>
+<span class="fc" id="L92">        appointment.setAppointmentDateTime(slot);</span>
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">        appointment.setReason(reason == null ? &quot;&quot; : reason.trim());</span>
+<span class="fc" id="L94">        appointment.setStatus(Appointment.Status.SCHEDULED);</span>
+<span class="fc" id="L95">        appointment.setSlotKey(key);</span>
+<span class="fc" id="L96">        Appointment saved = appointmentRepository.save(appointment);</span>
+<span class="fc" id="L97">        notificationService.notify(patient.getUser(), &quot;APPOINTMENT&quot;, &quot;Appointment confirmed&quot;,</span>
+<span class="fc" id="L98">                saved.getAppointmentCode() + &quot; with &quot; + doctor.getUser().fullName() + &quot; on &quot; + slot);</span>
+<span class="fc" id="L99">        notificationService.notify(doctor.getUser(), &quot;APPOINTMENT&quot;, &quot;New appointment&quot;,</span>
+<span class="fc" id="L100">                patient.fullName() + &quot; booked &quot; + slot);</span>
+<span class="fc" id="L101">        auditService.record(&quot;APPOINTMENT_BOOKED&quot;, &quot;Appointment&quot;, saved.getAppointmentCode(), slot.toString());</span>
+<span class="fc" id="L102">        return saved;</span>
+    }
+
+    @Transactional
+    public Appointment cancel(Long id) {
+<span class="fc" id="L107">        Appointment appointment = get(id);</span>
+<span class="fc" id="L108">        assertCanModify(appointment);</span>
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">        if (!appointment.isOpen()) {</span>
+<span class="nc" id="L110">            throw BusinessException.badRequest(&quot;This appointment can no longer be cancelled.&quot;);</span>
+        }
+<span class="fc" id="L112">        boolean staff = currentUser.hasAny(RoleName.SUPER_ADMIN, RoleName.ADMIN, RoleName.RECEPTIONIST, RoleName.DOCTOR);</span>
+<span class="pc bpc" id="L113" title="3 of 4 branches missed.">        if (!staff &amp;&amp; HospitalClock.now().isAfter(appointment.getAppointmentDateTime().minusHours(cancelWindowHours))) {</span>
+<span class="nc" id="L114">            throw BusinessException.badRequest(&quot;Patients can cancel only more than &quot; + cancelWindowHours + &quot; hours before the appointment. Please contact reception.&quot;);</span>
+        }
+<span class="fc" id="L116">        appointment.setStatus(Appointment.Status.CANCELLED);</span>
+<span class="fc" id="L117">        appointment.setSlotKey(null);</span>
+<span class="fc" id="L118">        notificationService.notify(appointment.getPatient().getUser(), &quot;APPOINTMENT&quot;, &quot;Appointment cancelled&quot;,</span>
+<span class="fc" id="L119">                appointment.getAppointmentCode() + &quot; was cancelled.&quot;);</span>
+<span class="fc" id="L120">        auditService.record(&quot;APPOINTMENT_CANCELLED&quot;, &quot;Appointment&quot;, appointment.getAppointmentCode(), &quot;&quot;);</span>
+<span class="fc" id="L121">        return appointment;</span>
+    }
+
+    @Transactional
+    public Appointment reschedule(Long id, LocalDateTime slot) {
+<span class="nc" id="L126">        Appointment appointment = get(id);</span>
+<span class="nc" id="L127">        assertCanModify(appointment);</span>
+<span class="nc bnc" id="L128" title="All 2 branches missed.">        if (!appointment.isOpen()) {</span>
+<span class="nc" id="L129">            throw BusinessException.badRequest(&quot;Only an open appointment can be rescheduled.&quot;);</span>
+        }
+<span class="nc" id="L131">        boolean staff = currentUser.hasAny(RoleName.SUPER_ADMIN, RoleName.ADMIN, RoleName.RECEPTIONIST);</span>
+<span class="nc bnc" id="L132" title="All 4 branches missed.">        if (!staff &amp;&amp; HospitalClock.now().isAfter(appointment.getAppointmentDateTime().minusHours(cancelWindowHours))) {</span>
+<span class="nc" id="L133">            throw BusinessException.badRequest(&quot;This appointment is inside the &quot; + cancelWindowHours + &quot; hour change window.&quot;);</span>
+        }
+<span class="nc" id="L135">        validateSlot(appointment.getDoctor(), slot);</span>
+<span class="nc" id="L136">        String key = slotKey(appointment.getDoctor().getId(), slot);</span>
+<span class="nc bnc" id="L137" title="All 2 branches missed.">        if (appointmentRepository.existsBySlotKey(key)) {</span>
+<span class="nc" id="L138">            throw BusinessException.conflict(&quot;That slot is already booked.&quot;);</span>
+        }
+<span class="nc" id="L140">        appointment.setSlotKey(null);</span>
+<span class="nc" id="L141">        appointmentRepository.flush();</span>
+<span class="nc" id="L142">        appointment.setAppointmentDateTime(slot);</span>
+<span class="nc" id="L143">        appointment.setSlotKey(key);</span>
+<span class="nc" id="L144">        appointment.setStatus(Appointment.Status.SCHEDULED);</span>
+<span class="nc" id="L145">        notificationService.notify(appointment.getPatient().getUser(), &quot;APPOINTMENT&quot;, &quot;Appointment rescheduled&quot;,</span>
+<span class="nc" id="L146">                appointment.getAppointmentCode() + &quot; moved to &quot; + slot);</span>
+<span class="nc" id="L147">        auditService.record(&quot;APPOINTMENT_RESCHEDULED&quot;, &quot;Appointment&quot;, appointment.getAppointmentCode(), slot.toString());</span>
+<span class="nc" id="L148">        return appointment;</span>
+    }
+
+    @Transactional
+    public Appointment checkIn(Long id) {
+<span class="nc" id="L153">        Appointment appointment = get(id);</span>
+<span class="nc bnc" id="L154" title="All 2 branches missed.">        if (appointment.getStatus() != Appointment.Status.SCHEDULED) {</span>
+<span class="nc" id="L155">            throw BusinessException.badRequest(&quot;Only a scheduled visit can be checked in.&quot;);</span>
+        }
+<span class="nc" id="L157">        appointment.setStatus(Appointment.Status.CHECKED_IN);</span>
+<span class="nc" id="L158">        appointment.setCheckedInAt(HospitalClock.now());</span>
+<span class="nc" id="L159">        auditService.record(&quot;CHECKED_IN&quot;, &quot;Appointment&quot;, appointment.getAppointmentCode(), &quot;&quot;);</span>
+<span class="nc" id="L160">        return appointment;</span>
+    }
+
+    @Transactional
+    public Appointment updateStatus(Long id, Appointment.Status status) {
+<span class="nc" id="L165">        Appointment appointment = get(id);</span>
+<span class="nc bnc" id="L166" title="All 2 branches missed.">        if (status == Appointment.Status.COMPLETED) {</span>
+<span class="nc" id="L167">            return complete(id);</span>
+        }
+<span class="nc bnc" id="L169" title="All 2 branches missed.">        if (status == Appointment.Status.CANCELLED) {</span>
+<span class="nc" id="L170">            return cancel(id);</span>
+        }
+<span class="nc" id="L172">        appointment.setStatus(status);</span>
+<span class="nc" id="L173">        return appointment;</span>
+    }
+
+    @Transactional
+    public Appointment complete(Long id) {
+<span class="nc" id="L178">        Appointment appointment = get(id);</span>
+<span class="nc" id="L179">        Doctor doctor = currentUser.requireDoctor();</span>
+<span class="nc bnc" id="L180" title="All 4 branches missed.">        if (!appointment.getDoctor().getId().equals(doctor.getId()) &amp;&amp; !currentUser.hasAny(RoleName.ADMIN, RoleName.SUPER_ADMIN)) {</span>
+<span class="nc" id="L181">            throw BusinessException.forbidden(&quot;You can only complete your own consultations.&quot;);</span>
+        }
+<span class="nc bnc" id="L183" title="All 4 branches missed.">        if (appointment.getStatus() == Appointment.Status.CANCELLED || appointment.getStatus() == Appointment.Status.COMPLETED) {</span>
+<span class="nc" id="L184">            throw BusinessException.badRequest(&quot;This appointment is already closed.&quot;);</span>
+        }
+<span class="nc" id="L186">        appointment.setStatus(Appointment.Status.COMPLETED);</span>
+<span class="nc" id="L187">        billingService.addCharge(appointment.getPatient(), null, &quot;CONSULTATION&quot;,</span>
+<span class="nc" id="L188">                &quot;Consultation · &quot; + doctor.getUser().fullName(), 1, doctor.getConsultationFee());</span>
+<span class="nc" id="L189">        notificationService.notify(appointment.getPatient().getUser(), &quot;APPOINTMENT&quot;, &quot;Consultation completed&quot;,</span>
+<span class="nc" id="L190">                &quot;Your visit &quot; + appointment.getAppointmentCode() + &quot; is complete. A consultation charge has been added to your bill.&quot;);</span>
+<span class="nc" id="L191">        auditService.record(&quot;APPOINTMENT_COMPLETED&quot;, &quot;Appointment&quot;, appointment.getAppointmentCode(), &quot;&quot;);</span>
+<span class="nc" id="L192">        return appointment;</span>
+    }
+
+    public Appointment get(Long id) {
+<span class="fc" id="L196">        Appointment appointment = appointmentRepository.findById(id)</span>
+<span class="pc" id="L197">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Appointment not found.&quot;));</span>
+<span class="fc" id="L198">        patientAccess.assertCanView(appointment.getPatient());</span>
+<span class="fc" id="L199">        return appointment;</span>
+    }
+
+    private void assertCanBook(Patient patient) {
+<span class="pc bpc" id="L203" title="1 of 2 branches missed.">        if (currentUser.hasRole(RoleName.PATIENT)) {</span>
+<span class="nc bnc" id="L204" title="All 2 branches missed.">            if (!currentUser.requirePatient().getId().equals(patient.getId())) {</span>
+<span class="nc" id="L205">                throw BusinessException.forbidden(&quot;You can only book for yourself.&quot;);</span>
+            }
+<span class="nc" id="L207">            return;</span>
+        }
+<span class="pc bpc" id="L209" title="1 of 2 branches missed.">        if (!currentUser.hasAny(RoleName.SUPER_ADMIN, RoleName.ADMIN, RoleName.RECEPTIONIST, RoleName.DOCTOR)) {</span>
+<span class="nc" id="L210">            throw BusinessException.forbidden(&quot;You cannot book appointments.&quot;);</span>
+        }
+<span class="fc" id="L212">    }</span>
+
+    private void assertCanModify(Appointment appointment) {
+<span class="fc" id="L215">        patientAccess.assertCanView(appointment.getPatient());</span>
+<span class="pc bpc" id="L216" title="1 of 2 branches missed.">        if (currentUser.hasRole(RoleName.PATIENT)</span>
+<span class="nc bnc" id="L217" title="All 2 branches missed.">                &amp;&amp; !currentUser.requirePatient().getId().equals(appointment.getPatient().getId())) {</span>
+<span class="nc" id="L218">            throw BusinessException.forbidden(&quot;You can only change your own appointments.&quot;);</span>
+        }
+<span class="fc" id="L220">    }</span>
+
+    private void validateSlot(Doctor doctor, LocalDateTime slot) {
+<span class="pc bpc" id="L223" title="2 of 4 branches missed.">        if (slot == null || !slot.isAfter(HospitalClock.now())) {</span>
+<span class="nc" id="L224">            throw BusinessException.badRequest(&quot;Choose a future appointment slot.&quot;);</span>
+        }
+<span class="pc bpc" id="L226" title="1 of 2 branches missed.">        if (onLeave(doctor, slot.toLocalDate())) {</span>
+<span class="nc" id="L227">            throw BusinessException.badRequest(&quot;The doctor is on leave that day.&quot;);</span>
+        }
+<span class="fc" id="L229">        boolean inside = scheduleRepository.findByDoctorIdAndDayOfWeek(doctor.getId(), slot.getDayOfWeek().getValue())</span>
+<span class="fc" id="L230">                .stream()</span>
+<span class="pc bpc" id="L231" title="1 of 2 branches missed.">                .anyMatch(schedule -&gt; !slot.toLocalTime().isBefore(schedule.getStartTime())</span>
+<span class="pc bpc" id="L232" title="1 of 2 branches missed.">                        &amp;&amp; slot.toLocalTime().isBefore(schedule.getEndTime()));</span>
+<span class="pc bpc" id="L233" title="1 of 2 branches missed.">        if (!inside) {</span>
+<span class="nc" id="L234">            throw BusinessException.badRequest(&quot;That time is outside the doctor's working hours.&quot;);</span>
+        }
+<span class="fc" id="L236">    }</span>
+
+    private boolean onLeave(Doctor doctor, LocalDate date) {
+<span class="fc" id="L239">        return !leaveRepository</span>
+<span class="fc" id="L240">                .findByDoctorIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(doctor.getId(), date, date)</span>
+<span class="pc bpc" id="L241" title="1 of 2 branches missed.">                .isEmpty();</span>
+    }
+
+    public static String slotKey(Long doctorId, LocalDateTime slot) {
+<span class="fc" id="L245">        return doctorId + &quot;|&quot; + slot;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

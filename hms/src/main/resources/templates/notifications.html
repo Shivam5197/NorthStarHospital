@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <div class="card">
+        <p class="muted" th:if="${#lists.isEmpty(notes)}">Nothing waiting. Appointment, lab, pharmacy, and payment messages land here.</p>
+        <table th:if="${!#lists.isEmpty(notes)}">
+            <tr><th>When</th><th>Type</th><th>Message</th><th></th></tr>
+            <tr th:each="n : ${notes}">
+                <td th:text="${#temporals.format(n.createdAt, 'dd MMM HH:mm')}"></td>
+                <td th:text="${n.type}"></td>
+                <td>
+                    <strong th:text="${n.title}"></strong>
+                    <div th:text="${n.body}"></div>
+                </td>
+                <td>
+                    <form th:if="${!n.readFlag}" th:action="@{/notifications/{id}/read(id=${n.id})}" method="post">
+                        <button class="btn small ghost" type="submit">Mark read</button>
+                    </form>
+                    <span th:if="${n.readFlag}" class="muted">Read</span>
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+</body>
+</html>

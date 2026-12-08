@@ -1,0 +1,6 @@
+package com.hospital.management.user.entity;
+
+public enum RoleName {
+    SUPER_ADMIN, ADMIN, RECEPTIONIST, DOCTOR, PATIENT,
+    LAB_TECHNICIAN, PHARMACIST, NURSE, ACCOUNTANT, RADIOLOGIST, INVENTORY_MANAGER
+}

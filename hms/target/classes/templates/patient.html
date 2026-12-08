@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <div class="two">
+        <div class="card">
+            <p class="muted" th:text="${patient.patientCode}"></p>
+            <h2 th:text="${patient.fullName()}"></h2>
+            <p th:text="${patient.gender} + ' · ' + ${patient.bloodGroup} + ' · ' + ${patient.phone}"></p>
+            <p><strong>Allergies.</strong> <span th:text="${patient.allergies}"></span></p>
+            <p><strong>History.</strong> <span th:text="${patient.medicalHistory}"></span></p>
+            <p><strong>Emergency.</strong> <span th:text="${patient.emergencyContactName} + ' ' + ${patient.emergencyContactPhone}"></span></p>
+        </div>
+        <div class="card">
+            <h3>Diagnoses</h3>
+            <p class="muted" th:if="${#lists.isEmpty(diagnoses)}">None recorded yet.</p>
+            <p th:each="d : ${diagnoses}" th:text="${d.description}"></p>
+        </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+        <h3>Visits</h3>
+        <table>
+            <tr th:each="a : ${appointments}">
+                <td th:text="${a.appointmentCode}"></td>
+                <td th:text="${#temporals.format(a.appointmentDateTime, 'dd MMM yyyy HH:mm')}"></td>
+                <td th:text="${a.doctor.user.fullName()}"></td>
+                <td th:text="${a.status}"></td>
+            </tr>
+        </table>
+    </div>
+    <div class="card" style="margin-top:16px">
+        <h3>Prescriptions</h3>
+        <p th:each="rx : ${prescriptions}">
+            <a th:href="@{/prescriptions/{id}.pdf(id=${rx.id})}" th:text="${rx.prescriptionCode}"></a>
+            <span th:each="item : ${rx.items}" th:text="' · ' + ${item.medicineName}"></span>
+        </p>
+    </div>
+</div>
+</body>
+</html>

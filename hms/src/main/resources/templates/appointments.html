@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <p><a class="btn" th:href="@{/appointments/book}">Book</a></p>
+    <div class="card">
+        <table>
+            <tr><th>Code</th><th>When</th><th>Patient</th><th>Doctor</th><th>Status</th><th></th></tr>
+            <tr th:each="a : ${appointments}">
+                <td th:text="${a.appointmentCode}"></td>
+                <td th:text="${#temporals.format(a.appointmentDateTime, 'dd MMM HH:mm')}"></td>
+                <td><a th:href="@{/patients/{id}(id=${a.patient.id})}" th:text="${a.patient.fullName()}"></a></td>
+                <td th:text="${a.doctor.user.fullName()}"></td>
+                <td><span class="badge" th:text="${a.status}"></span></td>
+                <td class="row">
+                    <form th:if="${a.open}" th:action="@{/appointments/{id}/check-in(id=${a.id})}" method="post"><button class="btn small ghost" type="submit">Check in</button></form>
+                    <a th:if="${a.open}" class="btn small" th:href="@{/consult/{id}(id=${a.id})}">Consult</a>
+                    <form th:if="${a.open}" th:action="@{/appointments/{id}/cancel(id=${a.id})}" method="post" data-confirm="Cancel this appointment?"><button class="btn small ghost" type="submit">Cancel</button></form>
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+</body>
+</html>

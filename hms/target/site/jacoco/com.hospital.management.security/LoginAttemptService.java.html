@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LoginAttemptService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.security</a> &gt; <span class="el_source">LoginAttemptService.java</span></div><h1>LoginAttemptService.java</h1><pre class="source lang-java linenums">package com.hospital.management.security;
+
+import com.hospital.management.user.entity.User;
+import com.hospital.management.user.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.event.AuthenticationFailureBadCredentialsEvent;
+import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class LoginAttemptService {
+    public static final int MAX_ATTEMPTS = 5;
+    private final UserRepository userRepository;
+
+    @EventListener
+    @Transactional
+    public void onFailure(AuthenticationFailureBadCredentialsEvent event) {
+<span class="fc" id="L21">        String username = event.getAuthentication().getName();</span>
+<span class="fc" id="L22">        userRepository.findByUsername(username).ifPresent(user -&gt; {</span>
+<span class="pc bpc" id="L23" title="1 of 2 branches missed.">            if (user.getStatus() == User.Status.LOCKED) {</span>
+<span class="nc" id="L24">                return;</span>
+            }
+<span class="fc" id="L26">            user.setFailedLoginAttempts(user.getFailedLoginAttempts() + 1);</span>
+<span class="pc bpc" id="L27" title="1 of 2 branches missed.">            if (user.getFailedLoginAttempts() &gt;= MAX_ATTEMPTS) {</span>
+<span class="nc" id="L28">                user.setStatus(User.Status.LOCKED);</span>
+            }
+<span class="fc" id="L30">        });</span>
+<span class="fc" id="L31">    }</span>
+
+    @EventListener
+    @Transactional
+    public void onSuccess(AuthenticationSuccessEvent event) {
+<span class="pc bpc" id="L36" title="1 of 2 branches missed.">        if (!(event.getAuthentication().getPrincipal() instanceof HospitalUserDetails details)) {</span>
+<span class="nc" id="L37">            return;</span>
+        }
+<span class="fc" id="L39">        userRepository.findById(details.getUser().getId()).ifPresent(user -&gt; {</span>
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">            if (user.getFailedLoginAttempts() != 0) {</span>
+<span class="nc" id="L41">                user.setFailedLoginAttempts(0);</span>
+            }
+<span class="fc" id="L43">        });</span>
+<span class="fc" id="L44">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

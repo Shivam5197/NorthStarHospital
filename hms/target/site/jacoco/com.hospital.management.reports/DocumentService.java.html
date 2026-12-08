@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DocumentService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.reports</a> &gt; <span class="el_source">DocumentService.java</span></div><h1>DocumentService.java</h1><pre class="source lang-java linenums">package com.hospital.management.reports;
+
+import com.hospital.management.billing.entity.Invoice;
+import com.hospital.management.billing.entity.InvoiceItem;
+import com.hospital.management.laboratory.entity.LabRequest;
+import com.hospital.management.laboratory.entity.LabResult;
+import com.hospital.management.patient.entity.Patient;
+import com.hospital.management.payment.entity.Payment;
+import com.hospital.management.prescription.entity.Prescription;
+import com.hospital.management.prescription.entity.PrescriptionItem;
+import com.hospital.management.admission.entity.Admission;
+import com.hospital.management.radiology.entity.RadiologyReport;
+import com.hospital.management.radiology.entity.RadiologyRequest;
+import com.lowagie.text.Document;
+import com.lowagie.text.Font;
+import com.lowagie.text.FontFactory;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfWriter;
+import org.springframework.stereotype.Service;
+
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+@Service
+<span class="fc" id="L27">public class DocumentService {</span>
+<span class="fc" id="L28">    private static final Font TITLE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16);</span>
+<span class="fc" id="L29">    private static final Font BODY = FontFactory.getFont(FontFactory.HELVETICA, 11);</span>
+
+    public byte[] prescription(Prescription prescription) {
+<span class="fc" id="L32">        return pdf(document -&gt; {</span>
+<span class="fc" id="L33">            heading(document, &quot;Prescription &quot; + prescription.getPrescriptionCode());</span>
+<span class="fc" id="L34">            document.add(new Paragraph(&quot;Patient: &quot; + prescription.getPatient().fullName()</span>
+<span class="fc" id="L35">                    + &quot; (&quot; + prescription.getPatient().getPatientCode() + &quot;)&quot;, BODY));</span>
+<span class="fc" id="L36">            document.add(new Paragraph(&quot;Doctor: &quot; + prescription.getDoctor().getUser().fullName()</span>
+<span class="fc" id="L37">                    + &quot; · &quot; + prescription.getDoctor().getSpecialization(), BODY));</span>
+<span class="fc" id="L38">            document.add(new Paragraph(&quot; &quot;));</span>
+<span class="fc" id="L39">            PdfPTable table = new PdfPTable(new float[]{3, 2, 2, 1, 3});</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">            for (String header : List.of(&quot;Medicine&quot;, &quot;Dosage&quot;, &quot;Frequency&quot;, &quot;Days&quot;, &quot;Instructions&quot;)) {</span>
+<span class="fc" id="L41">                table.addCell(header);</span>
+<span class="fc" id="L42">            }</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">            for (PrescriptionItem item : prescription.getItems()) {</span>
+<span class="fc" id="L44">                table.addCell(item.getMedicineName());</span>
+<span class="fc" id="L45">                table.addCell(item.getDosage());</span>
+<span class="fc" id="L46">                table.addCell(item.getFrequency());</span>
+<span class="fc" id="L47">                table.addCell(String.valueOf(item.getDurationDays()));</span>
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">                table.addCell(item.getInstructions() == null ? &quot;&quot; : item.getInstructions());</span>
+<span class="fc" id="L49">            }</span>
+<span class="fc" id="L50">            document.add(table);</span>
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">            if (prescription.getNotes() != null) {</span>
+<span class="fc" id="L52">                document.add(new Paragraph(&quot;Notes: &quot; + prescription.getNotes(), BODY));</span>
+            }
+<span class="fc" id="L54">        });</span>
+    }
+
+    public byte[] invoice(Invoice invoice, List&lt;Payment&gt; payments) {
+<span class="fc" id="L58">        return pdf(document -&gt; {</span>
+<span class="fc" id="L59">            heading(document, &quot;Invoice &quot; + invoice.getInvoiceCode());</span>
+<span class="fc" id="L60">            document.add(new Paragraph(&quot;Patient: &quot; + invoice.getPatient().fullName()</span>
+<span class="fc" id="L61">                    + &quot; (&quot; + invoice.getPatient().getPatientCode() + &quot;)&quot;, BODY));</span>
+<span class="fc" id="L62">            document.add(new Paragraph(&quot;Status: &quot; + invoice.getStatus(), BODY));</span>
+<span class="fc" id="L63">            document.add(new Paragraph(&quot; &quot;));</span>
+<span class="fc" id="L64">            PdfPTable table = new PdfPTable(new float[]{2, 4, 1, 2, 2});</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">            for (String header : List.of(&quot;Category&quot;, &quot;Description&quot;, &quot;Qty&quot;, &quot;Rate&quot;, &quot;Amount&quot;)) {</span>
+<span class="fc" id="L66">                table.addCell(header);</span>
+<span class="fc" id="L67">            }</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">            for (InvoiceItem item : invoice.getItems()) {</span>
+<span class="fc" id="L69">                table.addCell(item.getCategory());</span>
+<span class="fc" id="L70">                table.addCell(item.getDescription());</span>
+<span class="fc" id="L71">                table.addCell(String.valueOf(item.getQuantity()));</span>
+<span class="fc" id="L72">                table.addCell(item.getUnitPrice().toPlainString());</span>
+<span class="fc" id="L73">                table.addCell(item.getAmount().toPlainString());</span>
+<span class="fc" id="L74">            }</span>
+<span class="fc" id="L75">            document.add(table);</span>
+<span class="fc" id="L76">            document.add(new Paragraph(&quot;Subtotal ₹&quot; + invoice.getSubtotal(), BODY));</span>
+<span class="fc" id="L77">            document.add(new Paragraph(&quot;Tax ₹&quot; + invoice.getTaxAmount(), BODY));</span>
+<span class="fc" id="L78">            document.add(new Paragraph(&quot;Total ₹&quot; + invoice.getTotalAmount(), BODY));</span>
+<span class="fc" id="L79">            document.add(new Paragraph(&quot;Patient payable ₹&quot; + invoice.getPatientPayable(), BODY));</span>
+<span class="fc" id="L80">            document.add(new Paragraph(&quot;Insurance payable ₹&quot; + invoice.getInsurancePayable(), BODY));</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            for (Payment payment : payments) {</span>
+<span class="fc" id="L82">                document.add(new Paragraph(&quot;Payment &quot; + payment.getPaymentCode() + &quot; &quot; + payment.getStatus()</span>
+<span class="fc" id="L83">                        + &quot; ₹&quot; + payment.getAmount(), BODY));</span>
+<span class="fc" id="L84">            }</span>
+<span class="fc" id="L85">        });</span>
+    }
+
+    public byte[] labReport(LabRequest request, LabResult result) {
+<span class="nc" id="L89">        return pdf(document -&gt; {</span>
+<span class="nc" id="L90">            heading(document, &quot;Laboratory report &quot; + request.getRequestCode());</span>
+<span class="nc" id="L91">            document.add(new Paragraph(&quot;Patient: &quot; + request.getPatient().fullName(), BODY));</span>
+<span class="nc" id="L92">            document.add(new Paragraph(&quot;Test: &quot; + request.getTest().getName() + &quot; (&quot; + request.getTest().getCategory() + &quot;)&quot;, BODY));</span>
+<span class="nc" id="L93">            document.add(new Paragraph(&quot;Reference: &quot; + safe(request.getTest().getReferenceRange()), BODY));</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">            document.add(new Paragraph(&quot;Result: &quot; + (result == null ? &quot;Pending&quot; : result.getResultValue()), BODY));</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">            if (result != null) {</span>
+<span class="nc" id="L96">                document.add(new Paragraph(&quot;Remarks: &quot; + safe(result.getRemarks()), BODY));</span>
+<span class="nc" id="L97">                document.add(new Paragraph(&quot;Reported by: &quot; + safe(result.getReportedBy()), BODY));</span>
+            }
+<span class="nc" id="L99">        });</span>
+    }
+
+    public byte[] radiology(RadiologyRequest request, RadiologyReport report) {
+<span class="nc" id="L103">        return pdf(document -&gt; {</span>
+<span class="nc" id="L104">            heading(document, &quot;Imaging report &quot; + request.getRequestCode());</span>
+<span class="nc" id="L105">            document.add(new Paragraph(&quot;Patient: &quot; + request.getPatient().fullName(), BODY));</span>
+<span class="nc" id="L106">            document.add(new Paragraph(&quot;Study: &quot; + request.getModality() + &quot; · &quot; + request.getBodyPart(), BODY));</span>
+<span class="nc" id="L107">            document.add(new Paragraph(&quot;Clinical notes: &quot; + safe(request.getClinicalNotes()), BODY));</span>
+<span class="nc bnc" id="L108" title="All 2 branches missed.">            if (report == null) {</span>
+<span class="nc" id="L109">                document.add(new Paragraph(&quot;Report: pending&quot;, BODY));</span>
+            } else {
+<span class="nc" id="L111">                document.add(new Paragraph(&quot;Findings: &quot; + report.getFindings(), BODY));</span>
+<span class="nc" id="L112">                document.add(new Paragraph(&quot;Impression: &quot; + report.getImpression(), BODY));</span>
+<span class="nc" id="L113">                document.add(new Paragraph(&quot;Radiologist: &quot; + report.getRadiologistName(), BODY));</span>
+            }
+<span class="nc" id="L115">        });</span>
+    }
+
+    public byte[] discharge(Admission admission) {
+<span class="nc" id="L119">        return pdf(document -&gt; {</span>
+<span class="nc" id="L120">            heading(document, &quot;Discharge summary &quot; + admission.getAdmissionCode());</span>
+<span class="nc" id="L121">            document.add(new Paragraph(&quot;Patient: &quot; + admission.getPatient().fullName()</span>
+<span class="nc" id="L122">                    + &quot; (&quot; + admission.getPatient().getPatientCode() + &quot;)&quot;, BODY));</span>
+<span class="nc" id="L123">            document.add(new Paragraph(&quot;Ward: &quot; + admission.getWard().getName() + &quot; · bed &quot; + admission.getBed().getBedNumber(), BODY));</span>
+<span class="nc" id="L124">            document.add(new Paragraph(&quot;Diagnosis: &quot; + safe(admission.getDiagnosis()), BODY));</span>
+<span class="nc" id="L125">            document.add(new Paragraph(&quot;Status: &quot; + admission.getStatus(), BODY));</span>
+<span class="nc" id="L126">            document.add(new Paragraph(&quot;Summary: &quot; + safe(admission.getDischargeSummary()), BODY));</span>
+<span class="nc" id="L127">        });</span>
+    }
+
+    public byte[] patientsCsv(List&lt;Patient&gt; patients) {
+<span class="nc" id="L131">        StringBuilder csv = new StringBuilder(&quot;patient_code,name,gender,phone,blood_group,status\n&quot;);</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">        for (Patient patient : patients) {</span>
+<span class="nc" id="L133">            csv.append(patient.getPatientCode()).append(',')</span>
+<span class="nc" id="L134">                    .append(escape(patient.fullName())).append(',')</span>
+<span class="nc" id="L135">                    .append(patient.getGender()).append(',')</span>
+<span class="nc" id="L136">                    .append(safe(patient.getPhone())).append(',')</span>
+<span class="nc" id="L137">                    .append(safe(patient.getBloodGroup())).append(',')</span>
+<span class="nc" id="L138">                    .append(patient.getStatus()).append('\n');</span>
+<span class="nc" id="L139">        }</span>
+<span class="nc" id="L140">        return csv.toString().getBytes(StandardCharsets.UTF_8);</span>
+    }
+
+    private byte[] pdf(PdfBody body) {
+        try {
+<span class="fc" id="L145">            ByteArrayOutputStream out = new ByteArrayOutputStream();</span>
+<span class="fc" id="L146">            Document document = new Document();</span>
+<span class="fc" id="L147">            PdfWriter.getInstance(document, out);</span>
+<span class="fc" id="L148">            document.open();</span>
+<span class="fc" id="L149">            document.add(new Paragraph(&quot;Northstar Multi-Speciality Hospital, Sonipat&quot;, BODY));</span>
+<span class="fc" id="L150">            document.add(new Paragraph(&quot; &quot;));</span>
+<span class="fc" id="L151">            body.write(document);</span>
+<span class="fc" id="L152">            document.close();</span>
+<span class="fc" id="L153">            return out.toByteArray();</span>
+<span class="nc" id="L154">        } catch (Exception ex) {</span>
+<span class="nc" id="L155">            throw new IllegalStateException(&quot;Could not build PDF&quot;, ex);</span>
+        }
+    }
+
+    private void heading(Document document, String text) throws Exception {
+<span class="fc" id="L160">        document.add(new Paragraph(text, TITLE));</span>
+<span class="fc" id="L161">        document.add(new Paragraph(&quot; &quot;));</span>
+<span class="fc" id="L162">    }</span>
+
+    private static String safe(String value) {
+<span class="nc bnc" id="L165" title="All 2 branches missed.">        return value == null ? &quot;&quot; : value;</span>
+    }
+
+    private static String escape(String value) {
+<span class="nc" id="L169">        return &quot;\&quot;&quot; + value.replace(&quot;\&quot;&quot;, &quot;\&quot;\&quot;&quot;) + &quot;\&quot;&quot;;</span>
+    }
+
+    @FunctionalInterface
+    private interface PdfBody {
+        void write(Document document) throws Exception;
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

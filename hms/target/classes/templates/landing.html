@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Northstar Multi-Speciality Hospital</title>
+    <link rel="icon" th:href="@{/favicon.svg}">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="public">
+    <section class="hero">
+        <div>
+            <div class="row"><div class="mark"></div><strong>Northstar · Sonipat</strong></div>
+            <h1>Care that keeps every record in one place.</h1>
+            <p>A working hospital desk for reception, doctors, wards, laboratory, pharmacy and billing. Patients see only their own chart.</p>
+        </div>
+        <div class="row">
+            <a class="btn" th:href="@{/login}">Staff & patient sign in</a>
+            <a class="btn ghost" style="color:white;border-color:rgba(255,255,255,.4)" th:href="@{/register}">Create a patient account</a>
+        </div>
+    </section>
+    <section class="panel">
+        <div>
+            <h2>Six services, one chart</h2>
+            <div class="dept-strip">
+                <div class="card"><strong>Medicine</strong><p class="muted">Outpatient follow-up and chronic care.</p></div>
+                <div class="card"><strong>Cardiology</strong><p class="muted">Clinics, prescriptions, and review.</p></div>
+                <div class="card"><strong>Emergency</strong><p class="muted">Triage in red, yellow, and green.</p></div>
+                <div class="card"><strong>Wards</strong><p class="muted">Beds that cannot be double-booked.</p></div>
+                <div class="card"><strong>Diagnostics</strong><p class="muted">Lab and imaging with PDF reports.</p></div>
+                <div class="card"><strong>Billing</strong><p class="muted">Invoices paid through the gateway, then verified.</p></div>
+            </div>
+        </div>
+    </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <form class="stack card" th:action="@{/theatre}" method="post">
+        <h3>Schedule a surgery</h3>
+        <p class="muted">A theatre cannot take two cases within two hours of each other.</p>
+        <select name="patientId" required>
+            <option th:each="p : ${patients}" th:value="${p.id}" th:text="${p.fullName()}"></option>
+        </select>
+        <div class="row">
+            <select name="theatreId">
+                <option th:each="t : ${theatres}" th:value="${t.id}" th:text="${t.name}"></option>
+            </select>
+            <select name="surgeonId">
+                <option th:each="d : ${doctors}" th:value="${d.id}" th:text="${d.user.fullName()}"></option>
+            </select>
+        </div>
+        <input name="anaesthetist" placeholder="Anaesthetist">
+        <input name="scheduledAt" type="datetime-local" required>
+        <input name="procedure" placeholder="Procedure" required>
+        <input name="preOp" placeholder="Pre-operative notes">
+        <button class="btn" type="submit">Book theatre</button>
+    </form>
+    <div class="card" style="margin-top:16px">
+        <table>
+            <tr><th>Code</th><th>When</th><th>Theatre</th><th>Patient</th><th>Surgeon</th><th>Procedure</th><th>Status</th></tr>
+            <tr th:each="s : ${surgeries}">
+                <td th:text="${s.surgeryCode}"></td>
+                <td th:text="${#temporals.format(s.scheduledAt, 'dd MMM HH:mm')}"></td>
+                <td th:text="${s.theatre.name}"></td>
+                <td th:text="${s.patient.fullName()}"></td>
+                <td th:text="${s.surgeon.user.fullName()}"></td>
+                <td th:text="${s.procedureName}"></td>
+                <td th:text="${s.status}"></td>
+            </tr>
+        </table>
+        <p class="muted" th:if="${#lists.isEmpty(surgeries)}">No surgeries on the board.</p>
+    </div>
+</div>
+</body>
+</html>

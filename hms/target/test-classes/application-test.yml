@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:hms_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+app:
+  demo-expose-reset-link: true
+payment:
+  gateway:
+    base-url: http://127.0.0.1:9/sim-gateway
+    api-key: test-key
+    webhook-secret: test-secret

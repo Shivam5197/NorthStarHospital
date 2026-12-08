@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PharmacyService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.pharmacy.service</a> &gt; <span class="el_source">PharmacyService.java</span></div><h1>PharmacyService.java</h1><pre class="source lang-java linenums">package com.hospital.management.pharmacy.service;
+
+import com.hospital.management.billing.service.BillingService;
+import com.hospital.management.common.exception.BusinessException;
+import com.hospital.management.common.service.AuditService;
+import com.hospital.management.common.util.HospitalClock;
+import com.hospital.management.common.util.Money;
+import com.hospital.management.notification.service.NotificationService;
+import com.hospital.management.pharmacy.entity.Dispensation;
+import com.hospital.management.pharmacy.entity.Medicine;
+import com.hospital.management.pharmacy.entity.PharmacyStock;
+import com.hospital.management.pharmacy.repository.DispensationRepository;
+import com.hospital.management.pharmacy.repository.MedicineRepository;
+import com.hospital.management.pharmacy.repository.PharmacyStockRepository;
+import com.hospital.management.prescription.entity.Prescription;
+import com.hospital.management.prescription.repository.PrescriptionRepository;
+import com.hospital.management.security.CurrentUser;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class PharmacyService {
+    private final MedicineRepository medicineRepository;
+    private final PharmacyStockRepository stockRepository;
+    private final DispensationRepository dispensationRepository;
+    private final PrescriptionRepository prescriptionRepository;
+    private final BillingService billingService;
+    private final NotificationService notificationService;
+    private final AuditService auditService;
+    private final CurrentUser currentUser;
+
+    @Transactional
+    public Medicine addMedicine(String name, String category, String genericName, java.math.BigDecimal price, int reorder) {
+<span class="nc" id="L40">        Medicine medicine = new Medicine();</span>
+<span class="nc" id="L41">        medicine.setName(name.trim());</span>
+<span class="nc" id="L42">        medicine.setCategory(category.trim());</span>
+<span class="nc" id="L43">        medicine.setGenericName(genericName);</span>
+<span class="nc" id="L44">        medicine.setUnitPrice(Money.scale(price));</span>
+<span class="nc" id="L45">        medicine.setReorderLevel(reorder);</span>
+<span class="nc" id="L46">        medicine.setActive(true);</span>
+<span class="nc" id="L47">        return medicineRepository.save(medicine);</span>
+    }
+
+    @Transactional
+    public PharmacyStock receiveStock(Long medicineId, String batch, LocalDate expiry, int quantity) {
+<span class="nc bnc" id="L52" title="All 2 branches missed.">        if (quantity &lt; 1) {</span>
+<span class="nc" id="L53">            throw BusinessException.badRequest(&quot;Quantity must be positive.&quot;);</span>
+        }
+<span class="nc bnc" id="L55" title="All 4 branches missed.">        if (expiry == null || !expiry.isAfter(HospitalClock.today())) {</span>
+<span class="nc" id="L56">            throw BusinessException.badRequest(&quot;Expiry date must be in the future.&quot;);</span>
+        }
+<span class="nc" id="L58">        Medicine medicine = medicineRepository.findById(medicineId)</span>
+<span class="nc" id="L59">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Medicine not found.&quot;));</span>
+<span class="nc" id="L60">        PharmacyStock stock = new PharmacyStock();</span>
+<span class="nc" id="L61">        stock.setMedicine(medicine);</span>
+<span class="nc" id="L62">        stock.setBatchNo(batch.trim());</span>
+<span class="nc" id="L63">        stock.setExpiryDate(expiry);</span>
+<span class="nc" id="L64">        stock.setQuantity(quantity);</span>
+<span class="nc" id="L65">        PharmacyStock saved = stockRepository.save(stock);</span>
+<span class="nc" id="L66">        auditService.record(&quot;STOCK_RECEIVED&quot;, &quot;Medicine&quot;, medicine.getName(), batch + &quot; x&quot; + quantity);</span>
+<span class="nc" id="L67">        return saved;</span>
+    }
+
+    public int onHand(Medicine medicine) {
+<span class="fc" id="L71">        return stockRepository.findByMedicineId(medicine.getId()).stream()</span>
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">                .filter(stock -&gt; !stock.getExpiryDate().isBefore(HospitalClock.today()))</span>
+<span class="fc" id="L73">                .mapToInt(PharmacyStock::getQuantity)</span>
+<span class="fc" id="L74">                .sum();</span>
+    }
+
+    public boolean lowStock(Medicine medicine) {
+<span class="nc bnc" id="L78" title="All 2 branches missed.">        return onHand(medicine) &lt;= medicine.getReorderLevel();</span>
+    }
+
+    @Transactional
+    public Dispensation dispense(Long prescriptionId, Long medicineId, int quantity) {
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        if (quantity &lt; 1) {</span>
+<span class="nc" id="L84">            throw BusinessException.badRequest(&quot;Dispense at least one unit.&quot;);</span>
+        }
+<span class="fc" id="L86">        Prescription prescription = prescriptionRepository.findById(prescriptionId)</span>
+<span class="pc" id="L87">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Prescription not found.&quot;));</span>
+<span class="pc bpc" id="L88" title="1 of 2 branches missed.">        if (prescription.getStatus() == Prescription.Status.CANCELLED) {</span>
+<span class="nc" id="L89">            throw BusinessException.badRequest(&quot;This prescription is cancelled.&quot;);</span>
+        }
+<span class="fc" id="L91">        Medicine medicine = medicineRepository.findById(medicineId)</span>
+<span class="pc" id="L92">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Medicine not found.&quot;));</span>
+<span class="fc" id="L93">        int remaining = quantity;</span>
+<span class="fc" id="L94">        List&lt;PharmacyStock&gt; batches = stockRepository</span>
+<span class="fc" id="L95">                .findByMedicineIdAndQuantityGreaterThanOrderByExpiryDateAsc(medicineId, 0);</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        for (PharmacyStock batch : batches) {</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">            if (batch.getExpiryDate().isBefore(HospitalClock.today())) {</span>
+<span class="nc" id="L98">                continue;</span>
+            }
+<span class="fc" id="L100">            int take = Math.min(remaining, batch.getQuantity());</span>
+<span class="fc" id="L101">            batch.setQuantity(batch.getQuantity() - take);</span>
+<span class="fc" id="L102">            remaining -= take;</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">            if (remaining == 0) {</span>
+<span class="fc" id="L104">                break;</span>
+            }
+<span class="fc" id="L106">        }</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (remaining &gt; 0) {</span>
+<span class="fc" id="L108">            throw BusinessException.conflict(&quot;Not enough unexpired stock to dispense &quot; + quantity + &quot; of &quot; + medicine.getName() + &quot;.&quot;);</span>
+        }
+<span class="fc" id="L110">        Dispensation dispensation = new Dispensation();</span>
+<span class="fc" id="L111">        dispensation.setPrescription(prescription);</span>
+<span class="fc" id="L112">        dispensation.setPatient(prescription.getPatient());</span>
+<span class="fc" id="L113">        dispensation.setMedicine(medicine);</span>
+<span class="fc" id="L114">        dispensation.setQuantity(quantity);</span>
+<span class="fc" id="L115">        dispensation.setUnitPrice(medicine.getUnitPrice());</span>
+<span class="fc" id="L116">        dispensation.setTotalAmount(Money.multiply(medicine.getUnitPrice(), quantity));</span>
+<span class="fc" id="L117">        dispensation.setDispensedBy(currentUser.requireUser().getUsername());</span>
+<span class="fc" id="L118">        Dispensation saved = dispensationRepository.save(dispensation);</span>
+<span class="fc" id="L119">        prescription.setStatus(Prescription.Status.DISPENSED);</span>
+<span class="fc" id="L120">        billingService.addCharge(prescription.getPatient(), null, &quot;PHARMACY&quot;,</span>
+<span class="fc" id="L121">                medicine.getName(), quantity, medicine.getUnitPrice());</span>
+<span class="fc" id="L122">        notificationService.notify(prescription.getPatient().getUser(), &quot;PHARMACY&quot;, &quot;Medicine dispensed&quot;,</span>
+<span class="fc" id="L123">                medicine.getName() + &quot; × &quot; + quantity + &quot; against &quot; + prescription.getPrescriptionCode());</span>
+<span class="fc" id="L124">        auditService.record(&quot;DISPENSED&quot;, &quot;Prescription&quot;, prescription.getPrescriptionCode(), medicine.getName());</span>
+<span class="fc" id="L125">        return saved;</span>
+    }
+
+    public List&lt;PharmacyStock&gt; expiringSoon() {
+<span class="nc" id="L129">        LocalDate limit = HospitalClock.today().plusDays(90);</span>
+<span class="nc" id="L130">        return stockRepository.findAll().stream()</span>
+<span class="nc bnc" id="L131" title="All 4 branches missed.">                .filter(stock -&gt; stock.getQuantity() &gt; 0 &amp;&amp; !stock.getExpiryDate().isAfter(limit))</span>
+<span class="nc" id="L132">                .sorted(Comparator.comparing(PharmacyStock::getExpiryDate))</span>
+<span class="nc" id="L133">                .toList();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

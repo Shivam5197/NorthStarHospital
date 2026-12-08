@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Something needs attention</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body><div class="landing-wrap">
+    <p class="muted" th:text="${status}">409</p>
+    <h1>That action was stopped</h1>
+    <p th:text="${message}">Message</p>
+    <a class="btn" href="javascript:history.back()">Go back</a>
+</div></body>
+</html>

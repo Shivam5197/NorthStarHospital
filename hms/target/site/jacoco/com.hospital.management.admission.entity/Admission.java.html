@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Admission.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.admission.entity</a> &gt; <span class="el_source">Admission.java</span></div><h1>Admission.java</h1><pre class="source lang-java linenums">package com.hospital.management.admission.entity;
+
+import com.hospital.management.bed.entity.Bed;
+import com.hospital.management.common.entity.BaseEntity;
+import com.hospital.management.doctor.entity.Doctor;
+import com.hospital.management.patient.entity.Patient;
+import com.hospital.management.ward.entity.Ward;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = &quot;admissions&quot;)
+@Getter
+@Setter
+@NoArgsConstructor
+public class Admission extends BaseEntity {
+<span class="fc" id="L28">    public enum Status { ADMITTED, TRANSFERRED, DISCHARGED }</span>
+
+    @Column(name = &quot;admission_code&quot;, nullable = false, unique = true, length = 30)
+    private String admissionCode;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;patient_id&quot;, nullable = false)
+    private Patient patient;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;doctor_id&quot;, nullable = false)
+    private Doctor doctor;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;ward_id&quot;, nullable = false)
+    private Ward ward;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;bed_id&quot;, nullable = false)
+    private Bed bed;
+
+    @Column(nullable = false, length = 500)
+    private String diagnosis;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Status status = Status.ADMITTED;
+
+    @Column(name = &quot;admitted_at&quot;, nullable = false)
+    private LocalDateTime admittedAt;
+
+    @Column(name = &quot;discharged_at&quot;)
+    private LocalDateTime dischargedAt;
+
+    @Column(name = &quot;discharge_summary&quot;, length = 4000)
+    private String dischargeSummary;
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

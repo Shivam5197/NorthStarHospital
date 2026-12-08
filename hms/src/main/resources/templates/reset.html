@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>New password · Northstar</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body><div class="landing-wrap">
+    <h1>Choose a new password</h1>
+    <form class="stack card" th:action="@{/reset-password}" method="post">
+        <input type="hidden" name="token" th:value="${token}">
+        <label>New password<input name="password" type="password" required minlength="8"></label>
+        <button class="btn" type="submit">Update password</button>
+    </form>
+</div></body>
+</html>

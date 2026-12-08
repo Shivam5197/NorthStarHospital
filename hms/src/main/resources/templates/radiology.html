@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <div class="card">
+        <p class="muted" th:if="${#lists.isEmpty(requests)}">No imaging requests yet. A doctor orders them from a consultation.</p>
+        <table th:if="${!#lists.isEmpty(requests)}">
+            <tr><th>Study</th><th>Patient</th><th>Modality</th><th>Status</th><th></th></tr>
+            <tr th:each="r : ${requests}">
+                <td th:text="${r.requestCode}"></td>
+                <td th:text="${r.patient.fullName()}"></td>
+                <td th:text="${r.modality} + ' · ' + ${r.bodyPart}"></td>
+                <td><span class="badge" th:text="${r.status}"></span></td>
+                <td>
+                    <form class="row" th:if="${r.status.name() != 'REPORTED'}" th:action="@{/radiology/{id}/report(id=${r.id})}" method="post">
+                        <input name="findings" placeholder="Findings" required style="width:160px">
+                        <input name="impression" placeholder="Impression" required style="width:160px">
+                        <button class="btn small" type="submit">Report</button>
+                    </form>
+                    <a th:if="${r.status.name() == 'REPORTED'}" th:href="@{/documents/radiology/{id}.pdf(id=${r.id})}">PDF</a>
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+</body>
+</html>

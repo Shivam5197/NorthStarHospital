@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <form class="stack card" th:action="@{/inventory}" method="post">
+        <h3>Receive into stores</h3>
+        <div class="row">
+            <input name="sku" placeholder="SKU" required>
+            <input name="name" placeholder="Item" required>
+        </div>
+        <div class="row">
+            <input name="category" placeholder="CONSUMABLE, SURGICAL, LAB, EQUIPMENT" required>
+            <input name="unit" placeholder="Unit" required>
+        </div>
+        <div class="row">
+            <input name="quantity" type="number" min="0" placeholder="Quantity" required>
+            <input name="reorder" type="number" min="0" placeholder="Reorder at" required>
+        </div>
+        <button class="btn" type="submit">Stock item</button>
+    </form>
+    <div class="card" style="margin-top:16px">
+        <table>
+            <tr><th>SKU</th><th>Item</th><th>Category</th><th>On hand</th><th>Reorder</th></tr>
+            <tr th:each="item : ${items}">
+                <td th:text="${item.sku}"></td>
+                <td th:text="${item.name}"></td>
+                <td th:text="${item.category}"></td>
+                <td>
+                    <span th:text="${item.quantity} + ' ' + ${item.unit}"></span>
+                    <span class="badge" th:if="${item.quantity <= item.reorderLevel}">Low</span>
+                </td>
+                <td th:text="${item.reorderLevel}"></td>
+            </tr>
+        </table>
+    </div>
+</div>
+</body>
+</html>

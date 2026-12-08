@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InsuranceClaim.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.insurance.entity</a> &gt; <span class="el_source">InsuranceClaim.java</span></div><h1>InsuranceClaim.java</h1><pre class="source lang-java linenums">package com.hospital.management.insurance.entity;
+
+import com.hospital.management.billing.entity.Invoice;
+import com.hospital.management.common.entity.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.math.BigDecimal;
+
+@Entity
+@Table(name = &quot;insurance_claims&quot;)
+@Getter
+@Setter
+@NoArgsConstructor
+public class InsuranceClaim extends BaseEntity {
+<span class="fc" id="L25">    public enum Status { DRAFT, SUBMITTED, APPROVED, REJECTED, PARTIALLY_APPROVED }</span>
+
+    @Column(name = &quot;claim_code&quot;, nullable = false, unique = true, length = 30)
+    private String claimCode;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;invoice_id&quot;, nullable = false)
+    private Invoice invoice;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;provider_id&quot;, nullable = false)
+    private InsuranceProvider provider;
+
+    @Column(name = &quot;policy_number&quot;, nullable = false, length = 60)
+    private String policyNumber;
+
+    @Column(name = &quot;claimed_amount&quot;, nullable = false, precision = 12, scale = 2)
+    private BigDecimal claimedAmount;
+
+    @Column(name = &quot;approved_amount&quot;, precision = 12, scale = 2)
+    private BigDecimal approvedAmount;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private Status status = Status.SUBMITTED;
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

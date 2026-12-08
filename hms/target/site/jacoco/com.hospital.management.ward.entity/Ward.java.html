@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Ward.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.ward.entity</a> &gt; <span class="el_source">Ward.java</span></div><h1>Ward.java</h1><pre class="source lang-java linenums">package com.hospital.management.ward.entity;
+
+import com.hospital.management.common.entity.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.math.BigDecimal;
+
+@Entity
+@Table(name = &quot;wards&quot;)
+@Getter
+@Setter
+@NoArgsConstructor
+public class Ward extends BaseEntity {
+<span class="fc" id="L21">    public enum Type { GENERAL, PRIVATE, SEMI_PRIVATE, ICU, EMERGENCY, RECOVERY }</span>
+
+    @Column(nullable = false, unique = true, length = 80)
+    private String name;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = &quot;ward_type&quot;, nullable = false, length = 20)
+    private Type wardType;
+
+    @Column(name = &quot;floor_label&quot;, length = 20)
+    private String floorLabel;
+
+    @Column(name = &quot;daily_rate&quot;, nullable = false, precision = 12, scale = 2)
+    private BigDecimal dailyRate;
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

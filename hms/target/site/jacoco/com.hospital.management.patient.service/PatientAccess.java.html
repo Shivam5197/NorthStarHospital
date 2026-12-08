@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PatientAccess.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.patient.service</a> &gt; <span class="el_source">PatientAccess.java</span></div><h1>PatientAccess.java</h1><pre class="source lang-java linenums">package com.hospital.management.patient.service;
+
+import com.hospital.management.admission.repository.AdmissionRepository;
+import com.hospital.management.appointment.repository.AppointmentRepository;
+import com.hospital.management.common.enums.RoleName;
+import com.hospital.management.common.exception.BusinessException;
+import com.hospital.management.doctor.entity.Doctor;
+import com.hospital.management.medicalrecord.repository.MedicalRecordRepository;
+import com.hospital.management.patient.entity.Patient;
+import com.hospital.management.security.CurrentUser;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class PatientAccess {
+    private final CurrentUser currentUser;
+    private final AppointmentRepository appointmentRepository;
+    private final AdmissionRepository admissionRepository;
+    private final MedicalRecordRepository medicalRecordRepository;
+
+    public void assertCanView(Patient patient) {
+<span class="fc bfc" id="L23" title="All 2 branches covered.">        if (currentUser.hasAny(RoleName.SUPER_ADMIN, RoleName.ADMIN, RoleName.RECEPTIONIST,</span>
+                RoleName.NURSE, RoleName.LAB_TECHNICIAN, RoleName.PHARMACIST,
+                RoleName.ACCOUNTANT, RoleName.RADIOLOGIST)) {
+<span class="fc" id="L26">            return;</span>
+        }
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (currentUser.hasRole(RoleName.DOCTOR)) {</span>
+<span class="fc" id="L29">            Doctor doctor = currentUser.requireDoctor();</span>
+<span class="pc bpc" id="L30" title="1 of 2 branches missed.">            boolean allowed = appointmentRepository.existsByDoctorIdAndPatientId(doctor.getId(), patient.getId())</span>
+<span class="nc bnc" id="L31" title="All 2 branches missed.">                    || admissionRepository.existsByDoctorIdAndPatientId(doctor.getId(), patient.getId())</span>
+<span class="pc bnc" id="L32" title="All 2 branches missed.">                    || medicalRecordRepository.existsByDoctorIdAndPatientId(doctor.getId(), patient.getId());</span>
+<span class="pc bpc" id="L33" title="1 of 2 branches missed.">            if (!allowed) {</span>
+<span class="nc" id="L34">                throw BusinessException.forbidden(&quot;Doctors can only open records for patients in their care.&quot;);</span>
+            }
+<span class="fc" id="L36">            return;</span>
+        }
+<span class="pc bpc" id="L38" title="1 of 2 branches missed.">        if (currentUser.hasRole(RoleName.PATIENT)) {</span>
+<span class="fc" id="L39">            Patient mine = currentUser.requirePatient();</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">            if (!mine.getId().equals(patient.getId())) {</span>
+<span class="fc" id="L41">                throw BusinessException.forbidden(&quot;You can only view your own hospital record.&quot;);</span>
+            }
+<span class="fc" id="L43">            return;</span>
+        }
+<span class="nc" id="L45">        throw BusinessException.forbidden(&quot;You do not have access to this patient.&quot;);</span>
+    }
+
+    public void assertCanRegisterOrEdit() {
+<span class="nc bnc" id="L49" title="All 2 branches missed.">        if (!currentUser.hasAny(RoleName.SUPER_ADMIN, RoleName.ADMIN, RoleName.RECEPTIONIST, RoleName.PATIENT)) {</span>
+<span class="nc" id="L50">            throw BusinessException.forbidden(&quot;You cannot update patient registration.&quot;);</span>
+        }
+<span class="nc" id="L52">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

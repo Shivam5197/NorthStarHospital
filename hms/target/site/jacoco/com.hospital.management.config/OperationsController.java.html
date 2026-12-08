@@ -1,0 +1,590 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OperationsController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.config</a> &gt; <span class="el_source">OperationsController.java</span></div><h1>OperationsController.java</h1><pre class="source lang-java linenums">package com.hospital.management.config;
+
+import com.hospital.management.admission.entity.Admission;
+import com.hospital.management.admission.repository.AdmissionRepository;
+import com.hospital.management.admission.service.AdmissionService;
+import com.hospital.management.bed.repository.BedRepository;
+import com.hospital.management.billing.entity.Invoice;
+import com.hospital.management.billing.repository.InvoiceRepository;
+import com.hospital.management.billing.service.BillingService;
+import com.hospital.management.common.enums.RoleName;
+import com.hospital.management.common.exception.BusinessException;
+import com.hospital.management.common.service.AuditService;
+import com.hospital.management.common.util.CodeGenerator;
+import com.hospital.management.common.util.HospitalClock;
+import com.hospital.management.common.util.Money;
+import com.hospital.management.department.repository.DepartmentRepository;
+import com.hospital.management.doctor.repository.DoctorRepository;
+import com.hospital.management.emergency.entity.EmergencyCase;
+import com.hospital.management.emergency.repository.EmergencyCaseRepository;
+import com.hospital.management.insurance.entity.InsuranceClaim;
+import com.hospital.management.insurance.entity.InsuranceProvider;
+import com.hospital.management.insurance.repository.InsuranceClaimRepository;
+import com.hospital.management.insurance.repository.InsuranceProviderRepository;
+import com.hospital.management.inventory.entity.InventoryItem;
+import com.hospital.management.inventory.repository.InventoryItemRepository;
+import com.hospital.management.laboratory.repository.LabRequestRepository;
+import com.hospital.management.laboratory.repository.LabResultRepository;
+import com.hospital.management.laboratory.service.LaboratoryService;
+import com.hospital.management.nursing.entity.MedicationAdmin;
+import com.hospital.management.nursing.entity.NursingNote;
+import com.hospital.management.nursing.entity.VitalSign;
+import com.hospital.management.nursing.repository.MedicationAdminRepository;
+import com.hospital.management.nursing.repository.NursingNoteRepository;
+import com.hospital.management.nursing.repository.VitalSignRepository;
+import com.hospital.management.operationtheatre.entity.Surgery;
+import com.hospital.management.operationtheatre.repository.OperationTheatreRepository;
+import com.hospital.management.operationtheatre.repository.SurgeryRepository;
+import com.hospital.management.patient.entity.Patient;
+import com.hospital.management.patient.repository.PatientRepository;
+import com.hospital.management.patient.service.PatientAccess;
+import com.hospital.management.payment.repository.PaymentRepository;
+import com.hospital.management.payment.repository.RefundRepository;
+import com.hospital.management.payment.service.PaymentService;
+import com.hospital.management.pharmacy.repository.MedicineRepository;
+import com.hospital.management.pharmacy.service.PharmacyService;
+import com.hospital.management.prescription.repository.PrescriptionRepository;
+import com.hospital.management.radiology.repository.RadiologyReportRepository;
+import com.hospital.management.radiology.repository.RadiologyRequestRepository;
+import com.hospital.management.radiology.service.RadiologyService;
+import com.hospital.management.reports.DocumentService;
+import com.hospital.management.security.CurrentUser;
+import com.hospital.management.staff.repository.StaffRepository;
+import com.hospital.management.user.entity.User;
+import com.hospital.management.user.repository.UserRepository;
+import com.hospital.management.user.service.UserAccountService;
+import com.hospital.management.ward.repository.WardRepository;
+import com.hospital.management.common.repository.AuditLogRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Controller
+@RequiredArgsConstructor
+public class OperationsController {
+    private final LabRequestRepository labRequestRepository;
+    private final LabResultRepository labResultRepository;
+    private final LaboratoryService laboratoryService;
+    private final RadiologyRequestRepository radiologyRequestRepository;
+    private final RadiologyReportRepository radiologyReportRepository;
+    private final RadiologyService radiologyService;
+    private final MedicineRepository medicineRepository;
+    private final PharmacyService pharmacyService;
+    private final PrescriptionRepository prescriptionRepository;
+    private final WardRepository wardRepository;
+    private final BedRepository bedRepository;
+    private final AdmissionRepository admissionRepository;
+    private final AdmissionService admissionService;
+    private final PatientRepository patientRepository;
+    private final DoctorRepository doctorRepository;
+    private final EmergencyCaseRepository emergencyCaseRepository;
+    private final CodeGenerator codeGenerator;
+    private final OperationTheatreRepository theatreRepository;
+    private final SurgeryRepository surgeryRepository;
+    private final VitalSignRepository vitalSignRepository;
+    private final NursingNoteRepository nursingNoteRepository;
+    private final MedicationAdminRepository medicationAdminRepository;
+    private final InvoiceRepository invoiceRepository;
+    private final BillingService billingService;
+    private final PaymentService paymentService;
+    private final PaymentRepository paymentRepository;
+    private final RefundRepository refundRepository;
+    private final InsuranceProviderRepository insuranceProviderRepository;
+    private final InsuranceClaimRepository insuranceClaimRepository;
+    private final InventoryItemRepository inventoryItemRepository;
+    private final StaffRepository staffRepository;
+    private final DepartmentRepository departmentRepository;
+    private final UserAccountService accounts;
+    private final UserRepository userRepository;
+    private final AuditLogRepository auditLogRepository;
+    private final AuditService auditService;
+    private final DocumentService documentService;
+    private final PatientAccess patientAccess;
+    private final CurrentUser currentUser;
+
+    @GetMapping(&quot;/lab&quot;)
+    public String lab(Model model) {
+<span class="nc" id="L121">        model.addAttribute(&quot;title&quot;, &quot;Laboratory&quot;);</span>
+<span class="nc" id="L122">        model.addAttribute(&quot;nav&quot;, &quot;lab&quot;);</span>
+<span class="nc" id="L123">        model.addAttribute(&quot;requests&quot;, labRequestRepository.findAll());</span>
+<span class="nc" id="L124">        return &quot;lab&quot;;</span>
+    }
+
+    @PostMapping(&quot;/lab/{id}/accept&quot;)
+    public String acceptLab(@PathVariable Long id, RedirectAttributes redirect) {
+<span class="nc" id="L129">        laboratoryService.accept(id);</span>
+<span class="nc" id="L130">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Request accepted.&quot;);</span>
+<span class="nc" id="L131">        return &quot;redirect:/lab&quot;;</span>
+    }
+
+    @PostMapping(&quot;/lab/{id}/result&quot;)
+    public String labResult(@PathVariable Long id, @RequestParam String value, @RequestParam(required = false) String remarks,
+                            RedirectAttributes redirect) {
+<span class="nc" id="L137">        laboratoryService.submitResult(id, value, remarks);</span>
+<span class="nc" id="L138">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Result filed and patient notified.&quot;);</span>
+<span class="nc" id="L139">        return &quot;redirect:/lab&quot;;</span>
+    }
+
+    @GetMapping(&quot;/radiology&quot;)
+    public String radiology(Model model) {
+<span class="nc" id="L144">        model.addAttribute(&quot;title&quot;, &quot;Radiology&quot;);</span>
+<span class="nc" id="L145">        model.addAttribute(&quot;nav&quot;, &quot;radiology&quot;);</span>
+<span class="nc" id="L146">        model.addAttribute(&quot;requests&quot;, radiologyRequestRepository.findAllByOrderByCreatedAtDesc());</span>
+<span class="nc" id="L147">        return &quot;radiology&quot;;</span>
+    }
+
+    @PostMapping(&quot;/radiology/{id}/report&quot;)
+    public String radReport(@PathVariable Long id, @RequestParam String findings, @RequestParam String impression,
+                            RedirectAttributes redirect) {
+<span class="nc" id="L153">        radiologyService.report(id, findings, impression);</span>
+<span class="nc" id="L154">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Imaging report saved.&quot;);</span>
+<span class="nc" id="L155">        return &quot;redirect:/radiology&quot;;</span>
+    }
+
+    @GetMapping(&quot;/pharmacy&quot;)
+    public String pharmacy(Model model) {
+<span class="nc" id="L160">        model.addAttribute(&quot;title&quot;, &quot;Pharmacy&quot;);</span>
+<span class="nc" id="L161">        model.addAttribute(&quot;nav&quot;, &quot;pharmacy&quot;);</span>
+<span class="nc" id="L162">        model.addAttribute(&quot;medicines&quot;, medicineRepository.findByActiveTrueOrderByNameAsc());</span>
+<span class="nc" id="L163">        model.addAttribute(&quot;onHand&quot;, medicineRepository.findAll().stream().collect(java.util.stream.Collectors.toMap(</span>
+<span class="nc" id="L164">                medicine -&gt; medicine.getId(), pharmacyService::onHand)));</span>
+<span class="nc" id="L165">        model.addAttribute(&quot;expiring&quot;, pharmacyService.expiringSoon());</span>
+<span class="nc" id="L166">        model.addAttribute(&quot;prescriptions&quot;, prescriptionRepository.findByStatusOrderByCreatedAtAsc(</span>
+                com.hospital.management.prescription.entity.Prescription.Status.ACTIVE));
+<span class="nc" id="L168">        return &quot;pharmacy&quot;;</span>
+    }
+
+    @PostMapping(&quot;/pharmacy/medicines&quot;)
+    public String addMedicine(@RequestParam String name, @RequestParam String category,
+                              @RequestParam(required = false) String genericName, @RequestParam BigDecimal price,
+                              @RequestParam int reorder, RedirectAttributes redirect) {
+<span class="nc" id="L175">        pharmacyService.addMedicine(name, category, genericName, price, reorder);</span>
+<span class="nc" id="L176">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Medicine added to the catalogue.&quot;);</span>
+<span class="nc" id="L177">        return &quot;redirect:/pharmacy&quot;;</span>
+    }
+
+    @PostMapping(&quot;/pharmacy/stock&quot;)
+    public String receive(@RequestParam Long medicineId, @RequestParam String batch,
+                          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate expiry,
+                          @RequestParam int quantity, RedirectAttributes redirect) {
+<span class="nc" id="L184">        pharmacyService.receiveStock(medicineId, batch, expiry, quantity);</span>
+<span class="nc" id="L185">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Stock received.&quot;);</span>
+<span class="nc" id="L186">        return &quot;redirect:/pharmacy&quot;;</span>
+    }
+
+    @PostMapping(&quot;/pharmacy/dispense&quot;)
+    public String dispense(@RequestParam Long prescriptionId, @RequestParam Long medicineId, @RequestParam int quantity,
+                           RedirectAttributes redirect) {
+<span class="nc" id="L192">        pharmacyService.dispense(prescriptionId, medicineId, quantity);</span>
+<span class="nc" id="L193">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Medicine dispensed and billed.&quot;);</span>
+<span class="nc" id="L194">        return &quot;redirect:/pharmacy&quot;;</span>
+    }
+
+    @GetMapping(&quot;/beds&quot;)
+    public String beds(Model model) {
+<span class="nc" id="L199">        model.addAttribute(&quot;title&quot;, &quot;Wards and beds&quot;);</span>
+<span class="nc" id="L200">        model.addAttribute(&quot;nav&quot;, &quot;beds&quot;);</span>
+<span class="nc" id="L201">        model.addAttribute(&quot;wards&quot;, wardRepository.findAll());</span>
+<span class="nc" id="L202">        model.addAttribute(&quot;beds&quot;, bedRepository.findAll());</span>
+<span class="nc" id="L203">        return &quot;beds&quot;;</span>
+    }
+
+    @GetMapping(&quot;/admissions&quot;)
+    public String admissions(Model model) {
+<span class="nc" id="L208">        model.addAttribute(&quot;title&quot;, &quot;Admissions&quot;);</span>
+<span class="nc" id="L209">        model.addAttribute(&quot;nav&quot;, &quot;admissions&quot;);</span>
+<span class="nc" id="L210">        model.addAttribute(&quot;admissions&quot;, admissionRepository.findAll());</span>
+<span class="nc" id="L211">        model.addAttribute(&quot;patients&quot;, patientRepository.findAll());</span>
+<span class="nc" id="L212">        model.addAttribute(&quot;doctors&quot;, doctorRepository.findByActiveTrueOrderByDoctorCodeAsc());</span>
+<span class="nc" id="L213">        model.addAttribute(&quot;beds&quot;, bedRepository.findByStatus(com.hospital.management.bed.entity.Bed.Status.AVAILABLE));</span>
+<span class="nc" id="L214">        return &quot;admissions&quot;;</span>
+    }
+
+    @PostMapping(&quot;/admissions&quot;)
+    public String admit(@RequestParam Long patientId, @RequestParam Long doctorId, @RequestParam Long bedId,
+                        @RequestParam String diagnosis, RedirectAttributes redirect) {
+<span class="nc" id="L220">        Admission admission = admissionService.admit(patientId, doctorId, bedId, diagnosis);</span>
+<span class="nc" id="L221">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Admitted &quot; + admission.getAdmissionCode() + &quot;.&quot;);</span>
+<span class="nc" id="L222">        return &quot;redirect:/admissions&quot;;</span>
+    }
+
+    @PostMapping(&quot;/admissions/{id}/transfer&quot;)
+    public String transfer(@PathVariable Long id, @RequestParam Long bedId, RedirectAttributes redirect) {
+<span class="nc" id="L227">        admissionService.transfer(id, bedId);</span>
+<span class="nc" id="L228">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Patient transferred.&quot;);</span>
+<span class="nc" id="L229">        return &quot;redirect:/admissions&quot;;</span>
+    }
+
+    @PostMapping(&quot;/admissions/{id}/discharge&quot;)
+    public String discharge(@PathVariable Long id, @RequestParam String summary, RedirectAttributes redirect) {
+<span class="nc" id="L234">        admissionService.discharge(id, summary);</span>
+<span class="nc" id="L235">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Patient discharged. Bed charges added to the bill.&quot;);</span>
+<span class="nc" id="L236">        return &quot;redirect:/admissions&quot;;</span>
+    }
+
+    @GetMapping(&quot;/nursing&quot;)
+    public String nursing(Model model) {
+<span class="nc" id="L241">        model.addAttribute(&quot;title&quot;, &quot;Nursing&quot;);</span>
+<span class="nc" id="L242">        model.addAttribute(&quot;nav&quot;, &quot;nursing&quot;);</span>
+<span class="nc" id="L243">        List&lt;Admission&gt; open = admissionRepository.findByStatusOrderByAdmittedAtDesc(Admission.Status.ADMITTED);</span>
+<span class="nc" id="L244">        model.addAttribute(&quot;admissions&quot;, open);</span>
+<span class="nc bnc" id="L245" title="All 2 branches missed.">        if (!open.isEmpty()) {</span>
+<span class="nc" id="L246">            model.addAttribute(&quot;vitals&quot;, vitalSignRepository.findByAdmissionIdOrderByRecordedAtDesc(open.get(0).getId()));</span>
+        }
+<span class="nc" id="L248">        return &quot;nursing&quot;;</span>
+    }
+
+    @PostMapping(&quot;/nursing/vitals&quot;)
+    public String vitals(@RequestParam Long admissionId, @RequestParam(required = false) BigDecimal temperature,
+                         @RequestParam(required = false) Integer pulse, @RequestParam(required = false) Integer systolic,
+                         @RequestParam(required = false) Integer diastolic, @RequestParam(required = false) Integer spo2,
+                         @RequestParam(required = false) String notes, RedirectAttributes redirect) {
+<span class="nc" id="L256">        Admission admission = admissionRepository.findById(admissionId)</span>
+<span class="nc" id="L257">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Admission not found.&quot;));</span>
+<span class="nc" id="L258">        VitalSign vital = new VitalSign();</span>
+<span class="nc" id="L259">        vital.setPatient(admission.getPatient());</span>
+<span class="nc" id="L260">        vital.setAdmission(admission);</span>
+<span class="nc" id="L261">        vital.setRecordedBy(currentUser.requireUser().getUsername());</span>
+<span class="nc" id="L262">        vital.setTemperature(temperature);</span>
+<span class="nc" id="L263">        vital.setPulse(pulse);</span>
+<span class="nc" id="L264">        vital.setSystolic(systolic);</span>
+<span class="nc" id="L265">        vital.setDiastolic(diastolic);</span>
+<span class="nc" id="L266">        vital.setSpo2(spo2);</span>
+<span class="nc" id="L267">        vital.setNotes(notes);</span>
+<span class="nc" id="L268">        vital.setRecordedAt(HospitalClock.now());</span>
+<span class="nc" id="L269">        vitalSignRepository.save(vital);</span>
+<span class="nc" id="L270">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Vitals recorded.&quot;);</span>
+<span class="nc" id="L271">        return &quot;redirect:/nursing&quot;;</span>
+    }
+
+    @PostMapping(&quot;/nursing/notes&quot;)
+    public String nurseNote(@RequestParam Long admissionId, @RequestParam String note, RedirectAttributes redirect) {
+<span class="nc" id="L276">        Admission admission = admissionRepository.findById(admissionId).orElseThrow();</span>
+<span class="nc" id="L277">        NursingNote nursingNote = new NursingNote();</span>
+<span class="nc" id="L278">        nursingNote.setAdmission(admission);</span>
+<span class="nc" id="L279">        nursingNote.setPatient(admission.getPatient());</span>
+<span class="nc" id="L280">        nursingNote.setAuthorUsername(currentUser.requireUser().getUsername());</span>
+<span class="nc" id="L281">        nursingNote.setNote(note);</span>
+<span class="nc" id="L282">        nursingNoteRepository.save(nursingNote);</span>
+<span class="nc" id="L283">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Nursing note saved.&quot;);</span>
+<span class="nc" id="L284">        return &quot;redirect:/nursing&quot;;</span>
+    }
+
+    @PostMapping(&quot;/nursing/meds&quot;)
+    public String mar(@RequestParam Long admissionId, @RequestParam String medicineName, @RequestParam String dose,
+                      @RequestParam MedicationAdmin.Status status, @RequestParam(required = false) String notes,
+                      RedirectAttributes redirect) {
+<span class="nc" id="L291">        Admission admission = admissionRepository.findById(admissionId).orElseThrow();</span>
+<span class="nc" id="L292">        MedicationAdmin admin = new MedicationAdmin();</span>
+<span class="nc" id="L293">        admin.setAdmission(admission);</span>
+<span class="nc" id="L294">        admin.setMedicineName(medicineName);</span>
+<span class="nc" id="L295">        admin.setDose(dose);</span>
+<span class="nc" id="L296">        admin.setStatus(status);</span>
+<span class="nc" id="L297">        admin.setNotes(notes);</span>
+<span class="nc" id="L298">        admin.setGivenBy(currentUser.requireUser().getUsername());</span>
+<span class="nc" id="L299">        admin.setGivenAt(HospitalClock.now());</span>
+<span class="nc" id="L300">        medicationAdminRepository.save(admin);</span>
+<span class="nc" id="L301">        auditService.record(&quot;MEDICATION_ADMIN&quot;, &quot;Admission&quot;, admission.getAdmissionCode(), medicineName + &quot; &quot; + status);</span>
+<span class="nc" id="L302">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Medication administration recorded.&quot;);</span>
+<span class="nc" id="L303">        return &quot;redirect:/nursing&quot;;</span>
+    }
+
+    @GetMapping(&quot;/emergency&quot;)
+    public String emergency(Model model) {
+<span class="nc" id="L308">        model.addAttribute(&quot;title&quot;, &quot;Emergency&quot;);</span>
+<span class="nc" id="L309">        model.addAttribute(&quot;nav&quot;, &quot;emergency&quot;);</span>
+<span class="nc" id="L310">        model.addAttribute(&quot;cases&quot;, emergencyCaseRepository.findAllByOrderByCreatedAtDesc());</span>
+<span class="nc" id="L311">        model.addAttribute(&quot;doctors&quot;, doctorRepository.findByActiveTrueOrderByDoctorCodeAsc());</span>
+<span class="nc" id="L312">        return &quot;emergency&quot;;</span>
+    }
+
+    @PostMapping(&quot;/emergency&quot;)
+    public String emergencyCase(@RequestParam String firstName, @RequestParam String lastName, @RequestParam String phone,
+                                @RequestParam String gender, @RequestParam EmergencyCase.Severity severity,
+                                @RequestParam(required = false) Long doctorId, @RequestParam(required = false) String triage,
+                                RedirectAttributes redirect) {
+<span class="nc" id="L320">        Patient patient = new Patient();</span>
+<span class="nc" id="L321">        patient.setPatientCode(codeGenerator.next(&quot;PAT&quot;));</span>
+<span class="nc" id="L322">        patient.setFirstName(firstName.trim());</span>
+<span class="nc" id="L323">        patient.setLastName(lastName.trim());</span>
+<span class="nc" id="L324">        patient.setPhone(phone);</span>
+<span class="nc" id="L325">        patient.setGender(gender);</span>
+<span class="nc" id="L326">        patient.setStatus(Patient.Status.ACTIVE);</span>
+<span class="nc" id="L327">        patient = patientRepository.save(patient);</span>
+<span class="nc" id="L328">        EmergencyCase emergencyCase = new EmergencyCase();</span>
+<span class="nc" id="L329">        emergencyCase.setCaseCode(codeGenerator.next(&quot;EM&quot;));</span>
+<span class="nc" id="L330">        emergencyCase.setPatient(patient);</span>
+<span class="nc" id="L331">        emergencyCase.setSeverity(severity);</span>
+<span class="nc" id="L332">        emergencyCase.setTriageNotes(triage);</span>
+<span class="nc" id="L333">        emergencyCase.setStatus(EmergencyCase.Status.OPEN);</span>
+<span class="nc bnc" id="L334" title="All 2 branches missed.">        if (doctorId != null) {</span>
+<span class="nc" id="L335">            emergencyCase.setDoctor(doctorRepository.findById(doctorId).orElse(null));</span>
+        }
+<span class="nc" id="L337">        emergencyCaseRepository.save(emergencyCase);</span>
+<span class="nc" id="L338">        auditService.record(&quot;EMERGENCY_REGISTERED&quot;, &quot;EmergencyCase&quot;, emergencyCase.getCaseCode(), severity.name());</span>
+<span class="nc" id="L339">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Emergency case &quot; + emergencyCase.getCaseCode() + &quot; opened for &quot; + patient.getPatientCode() + &quot;.&quot;);</span>
+<span class="nc" id="L340">        return &quot;redirect:/emergency&quot;;</span>
+    }
+
+    @GetMapping(&quot;/theatre&quot;)
+    public String theatre(Model model) {
+<span class="nc" id="L345">        model.addAttribute(&quot;title&quot;, &quot;Operation theatre&quot;);</span>
+<span class="nc" id="L346">        model.addAttribute(&quot;nav&quot;, &quot;theatre&quot;);</span>
+<span class="nc" id="L347">        model.addAttribute(&quot;theatres&quot;, theatreRepository.findAll());</span>
+<span class="nc" id="L348">        model.addAttribute(&quot;surgeries&quot;, surgeryRepository.findAllByOrderByScheduledAtDesc());</span>
+<span class="nc" id="L349">        model.addAttribute(&quot;patients&quot;, patientRepository.findAll());</span>
+<span class="nc" id="L350">        model.addAttribute(&quot;doctors&quot;, doctorRepository.findByActiveTrueOrderByDoctorCodeAsc());</span>
+<span class="nc" id="L351">        return &quot;theatre&quot;;</span>
+    }
+
+    @PostMapping(&quot;/theatre&quot;)
+    public String scheduleSurgery(@RequestParam Long patientId, @RequestParam Long theatreId, @RequestParam Long surgeonId,
+                                  @RequestParam(required = false) String anaesthetist,
+                                  @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime scheduledAt,
+                                  @RequestParam String procedure, @RequestParam(required = false) String preOp,
+                                  RedirectAttributes redirect) {
+<span class="nc" id="L360">        boolean clash = surgeryRepository.findAll().stream().anyMatch(existing -&gt;</span>
+<span class="nc bnc" id="L361" title="All 2 branches missed.">                existing.getTheatre().getId().equals(theatreId)</span>
+<span class="nc bnc" id="L362" title="All 2 branches missed.">                        &amp;&amp; existing.getStatus() != Surgery.Status.CANCELLED</span>
+<span class="nc bnc" id="L363" title="All 2 branches missed.">                        &amp;&amp; Math.abs(java.time.Duration.between(existing.getScheduledAt(), scheduledAt).toMinutes()) &lt; 120);</span>
+<span class="nc bnc" id="L364" title="All 2 branches missed.">        if (clash) {</span>
+<span class="nc" id="L365">            throw BusinessException.conflict(&quot;That theatre already has a surgery within two hours of this time.&quot;);</span>
+        }
+<span class="nc" id="L367">        Surgery surgery = new Surgery();</span>
+<span class="nc" id="L368">        surgery.setSurgeryCode(codeGenerator.next(&quot;SX&quot;));</span>
+<span class="nc" id="L369">        surgery.setPatient(patientRepository.findById(patientId).orElseThrow());</span>
+<span class="nc" id="L370">        surgery.setTheatre(theatreRepository.findById(theatreId).orElseThrow());</span>
+<span class="nc" id="L371">        surgery.setSurgeon(doctorRepository.findById(surgeonId).orElseThrow());</span>
+<span class="nc" id="L372">        surgery.setAnaesthetistName(anaesthetist);</span>
+<span class="nc" id="L373">        surgery.setScheduledAt(scheduledAt);</span>
+<span class="nc" id="L374">        surgery.setProcedureName(procedure);</span>
+<span class="nc" id="L375">        surgery.setPreOpNotes(preOp);</span>
+<span class="nc" id="L376">        surgery.setStatus(Surgery.Status.SCHEDULED);</span>
+<span class="nc" id="L377">        surgeryRepository.save(surgery);</span>
+<span class="nc" id="L378">        auditService.record(&quot;SURGERY_SCHEDULED&quot;, &quot;Surgery&quot;, surgery.getSurgeryCode(), procedure);</span>
+<span class="nc" id="L379">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Surgery &quot; + surgery.getSurgeryCode() + &quot; scheduled.&quot;);</span>
+<span class="nc" id="L380">        return &quot;redirect:/theatre&quot;;</span>
+    }
+
+    @GetMapping(&quot;/finance&quot;)
+    public String finance(Model model) {
+<span class="nc" id="L385">        model.addAttribute(&quot;title&quot;, &quot;Finance&quot;);</span>
+<span class="nc" id="L386">        model.addAttribute(&quot;nav&quot;, &quot;finance&quot;);</span>
+<span class="nc" id="L387">        model.addAttribute(&quot;invoices&quot;, invoiceRepository.findAllByOrderByCreatedAtDesc());</span>
+<span class="nc" id="L388">        model.addAttribute(&quot;payments&quot;, paymentRepository.findTop30ByOrderByCreatedAtDesc());</span>
+<span class="nc" id="L389">        model.addAttribute(&quot;refunds&quot;, refundRepository.findAllByOrderByCreatedAtDesc());</span>
+<span class="nc" id="L390">        model.addAttribute(&quot;patients&quot;, patientRepository.findAll());</span>
+<span class="nc" id="L391">        return &quot;finance&quot;;</span>
+    }
+
+    @PostMapping(&quot;/invoices&quot;)
+    public String manualInvoice(@RequestParam Long patientId, @RequestParam String category, @RequestParam String description,
+                                @RequestParam int quantity, @RequestParam BigDecimal unitPrice, RedirectAttributes redirect) {
+<span class="nc" id="L397">        Patient patient = patientRepository.findById(patientId).orElseThrow();</span>
+<span class="nc" id="L398">        Invoice invoice = billingService.issueManual(patient, category, description, quantity, unitPrice);</span>
+<span class="nc" id="L399">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Charge added to &quot; + invoice.getInvoiceCode() + &quot;.&quot;);</span>
+<span class="nc" id="L400">        return &quot;redirect:/invoices/&quot; + invoice.getId();</span>
+    }
+
+    @GetMapping(&quot;/invoices/{id}&quot;)
+    public String invoice(@PathVariable Long id, Model model) {
+<span class="nc" id="L405">        Invoice invoice = billingService.get(id);</span>
+<span class="nc" id="L406">        patientAccess.assertCanView(invoice.getPatient());</span>
+<span class="nc" id="L407">        model.addAttribute(&quot;title&quot;, invoice.getInvoiceCode());</span>
+<span class="nc bnc" id="L408" title="All 2 branches missed.">        model.addAttribute(&quot;nav&quot;, currentUser.hasRole(RoleName.PATIENT) ? &quot;my&quot; : &quot;finance&quot;);</span>
+<span class="nc" id="L409">        model.addAttribute(&quot;invoice&quot;, invoice);</span>
+<span class="nc" id="L410">        model.addAttribute(&quot;payments&quot;, paymentRepository.findByInvoiceIdOrderByCreatedAtDesc(id));</span>
+<span class="nc" id="L411">        model.addAttribute(&quot;balance&quot;, billingService.balance(invoice));</span>
+<span class="nc" id="L412">        model.addAttribute(&quot;providers&quot;, insuranceProviderRepository.findAll());</span>
+<span class="nc" id="L413">        return &quot;invoice&quot;;</span>
+    }
+
+    @PostMapping(&quot;/invoices/{id}/pay&quot;)
+    public String pay(@PathVariable Long id) {
+<span class="nc" id="L418">        PaymentService.StartedPayment started = paymentService.initiate(id);</span>
+<span class="nc" id="L419">        return &quot;redirect:&quot; + started.checkoutUrl();</span>
+    }
+
+    @GetMapping(&quot;/payments/return&quot;)
+    public String paymentReturn(@RequestParam String reference, RedirectAttributes redirect) {
+<span class="nc" id="L424">        var payment = paymentService.verifyAndApply(reference);</span>
+<span class="nc" id="L425">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Payment &quot; + payment.getPaymentCode() + &quot; is &quot; + payment.getStatus() + &quot;. Status was confirmed with the gateway.&quot;);</span>
+<span class="nc" id="L426">        return &quot;redirect:/invoices/&quot; + payment.getInvoice().getId();</span>
+    }
+
+    @PostMapping(&quot;/finance/refunds&quot;)
+    public String refund(@RequestParam Long paymentId, @RequestParam String reason, RedirectAttributes redirect) {
+<span class="nc" id="L431">        paymentService.refund(paymentId, reason);</span>
+<span class="nc" id="L432">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Refund confirmed by the gateway.&quot;);</span>
+<span class="nc" id="L433">        return &quot;redirect:/finance&quot;;</span>
+    }
+
+    @PostMapping(&quot;/insurance/claims&quot;)
+    public String claim(@RequestParam Long invoiceId, @RequestParam Long providerId, @RequestParam String policyNumber,
+                        @RequestParam BigDecimal amount, RedirectAttributes redirect) {
+<span class="nc" id="L439">        Invoice invoice = billingService.get(invoiceId);</span>
+<span class="nc" id="L440">        InsuranceProvider provider = insuranceProviderRepository.findById(providerId).orElseThrow();</span>
+<span class="nc" id="L441">        InsuranceClaim claim = new InsuranceClaim();</span>
+<span class="nc" id="L442">        claim.setClaimCode(codeGenerator.next(&quot;CLM&quot;));</span>
+<span class="nc" id="L443">        claim.setInvoice(invoice);</span>
+<span class="nc" id="L444">        claim.setProvider(provider);</span>
+<span class="nc" id="L445">        claim.setPolicyNumber(policyNumber);</span>
+<span class="nc" id="L446">        claim.setClaimedAmount(Money.scale(amount));</span>
+<span class="nc" id="L447">        claim.setStatus(InsuranceClaim.Status.SUBMITTED);</span>
+<span class="nc" id="L448">        insuranceClaimRepository.save(claim);</span>
+<span class="nc" id="L449">        billingService.setInsuranceShare(invoice, amount);</span>
+<span class="nc" id="L450">        auditService.record(&quot;CLAIM_SUBMITTED&quot;, &quot;InsuranceClaim&quot;, claim.getClaimCode(), policyNumber);</span>
+<span class="nc" id="L451">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Claim &quot; + claim.getClaimCode() + &quot; submitted. Patient share updated.&quot;);</span>
+<span class="nc" id="L452">        return &quot;redirect:/invoices/&quot; + invoiceId;</span>
+    }
+
+    @GetMapping(&quot;/inventory&quot;)
+    public String inventory(Model model) {
+<span class="nc" id="L457">        model.addAttribute(&quot;title&quot;, &quot;Inventory&quot;);</span>
+<span class="nc" id="L458">        model.addAttribute(&quot;nav&quot;, &quot;inventory&quot;);</span>
+<span class="nc" id="L459">        model.addAttribute(&quot;items&quot;, inventoryItemRepository.findAllByOrderByNameAsc());</span>
+<span class="nc" id="L460">        return &quot;inventory&quot;;</span>
+    }
+
+    @PostMapping(&quot;/inventory&quot;)
+    public String addItem(@RequestParam String sku, @RequestParam String name, @RequestParam String category,
+                          @RequestParam int quantity, @RequestParam int reorder, @RequestParam String unit,
+                          RedirectAttributes redirect) {
+<span class="nc" id="L467">        InventoryItem item = new InventoryItem();</span>
+<span class="nc" id="L468">        item.setSku(sku.trim());</span>
+<span class="nc" id="L469">        item.setName(name.trim());</span>
+<span class="nc" id="L470">        item.setCategory(category.trim());</span>
+<span class="nc" id="L471">        item.setQuantity(quantity);</span>
+<span class="nc" id="L472">        item.setReorderLevel(reorder);</span>
+<span class="nc" id="L473">        item.setUnit(unit);</span>
+<span class="nc" id="L474">        inventoryItemRepository.save(item);</span>
+<span class="nc" id="L475">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Item stocked.&quot;);</span>
+<span class="nc" id="L476">        return &quot;redirect:/inventory&quot;;</span>
+    }
+
+    @GetMapping(&quot;/staff&quot;)
+    public String staff(Model model) {
+<span class="nc" id="L481">        model.addAttribute(&quot;title&quot;, &quot;Staff&quot;);</span>
+<span class="nc" id="L482">        model.addAttribute(&quot;nav&quot;, &quot;staff&quot;);</span>
+<span class="nc" id="L483">        model.addAttribute(&quot;staff&quot;, staffRepository.findAllByOrderByEmployeeCodeAsc());</span>
+<span class="nc" id="L484">        model.addAttribute(&quot;departments&quot;, departmentRepository.findAll());</span>
+<span class="nc" id="L485">        model.addAttribute(&quot;roles&quot;, List.of(RoleName.NURSE, RoleName.LAB_TECHNICIAN, RoleName.PHARMACIST,</span>
+                RoleName.RECEPTIONIST, RoleName.ACCOUNTANT, RoleName.RADIOLOGIST, RoleName.INVENTORY_MANAGER, RoleName.ADMIN));
+<span class="nc" id="L487">        return &quot;staff&quot;;</span>
+    }
+
+    @PostMapping(&quot;/staff&quot;)
+    public String addStaff(@RequestParam String username, @RequestParam String email, @RequestParam String password,
+                           @RequestParam String firstName, @RequestParam String lastName, @RequestParam String phone,
+                           @RequestParam RoleName role, @RequestParam(required = false) Long departmentId,
+                           @RequestParam String designation, @RequestParam String shift, RedirectAttributes redirect) {
+<span class="nc bnc" id="L495" title="All 2 branches missed.">        var department = departmentId == null ? null : departmentRepository.findById(departmentId).orElse(null);</span>
+<span class="nc" id="L496">        accounts.createStaff(username, email, password, firstName, lastName, phone, role, department, designation, shift);</span>
+<span class="nc" id="L497">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Staff account created.&quot;);</span>
+<span class="nc" id="L498">        return &quot;redirect:/staff&quot;;</span>
+    }
+
+    @GetMapping(&quot;/admin/audit&quot;)
+    public String audit(Model model) {
+<span class="nc" id="L503">        model.addAttribute(&quot;title&quot;, &quot;Audit log&quot;);</span>
+<span class="nc" id="L504">        model.addAttribute(&quot;nav&quot;, &quot;audit&quot;);</span>
+<span class="nc" id="L505">        model.addAttribute(&quot;logs&quot;, auditLogRepository.findTop50ByOrderByCreatedAtDesc());</span>
+<span class="nc" id="L506">        return &quot;audit&quot;;</span>
+    }
+
+    @GetMapping(&quot;/admin/users&quot;)
+    public String users(Model model) {
+<span class="nc" id="L511">        model.addAttribute(&quot;title&quot;, &quot;Accounts&quot;);</span>
+<span class="nc" id="L512">        model.addAttribute(&quot;nav&quot;, &quot;users&quot;);</span>
+<span class="nc" id="L513">        model.addAttribute(&quot;users&quot;, userRepository.findAll());</span>
+<span class="nc" id="L514">        return &quot;users&quot;;</span>
+    }
+
+    @PostMapping(&quot;/admin/users/{id}/status&quot;)
+    public String status(@PathVariable Long id, @RequestParam User.Status status, RedirectAttributes redirect) {
+<span class="nc" id="L519">        accounts.setStatus(id, status);</span>
+<span class="nc" id="L520">        redirect.addFlashAttribute(&quot;success&quot;, &quot;Account status updated.&quot;);</span>
+<span class="nc" id="L521">        return &quot;redirect:/admin/users&quot;;</span>
+    }
+
+    @GetMapping(&quot;/reports&quot;)
+    public String reports(Model model) {
+<span class="nc" id="L526">        model.addAttribute(&quot;title&quot;, &quot;Reports&quot;);</span>
+<span class="nc" id="L527">        model.addAttribute(&quot;nav&quot;, &quot;reports&quot;);</span>
+<span class="nc" id="L528">        return &quot;reports&quot;;</span>
+    }
+
+    @GetMapping(&quot;/reports/patients.csv&quot;)
+    public ResponseEntity&lt;byte[]&gt; patientsCsv() {
+<span class="nc bnc" id="L533" title="All 2 branches missed.">        if (!currentUser.hasAny(RoleName.SUPER_ADMIN, RoleName.ADMIN, RoleName.RECEPTIONIST, RoleName.ACCOUNTANT)) {</span>
+<span class="nc" id="L534">            throw BusinessException.forbidden(&quot;You cannot export the patient register.&quot;);</span>
+        }
+<span class="nc" id="L536">        byte[] body = documentService.patientsCsv(patientRepository.findAll());</span>
+<span class="nc" id="L537">        return ResponseEntity.ok()</span>
+<span class="nc" id="L538">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=patients.csv&quot;)</span>
+<span class="nc" id="L539">                .contentType(MediaType.parseMediaType(&quot;text/csv&quot;))</span>
+<span class="nc" id="L540">                .body(body);</span>
+    }
+
+    @GetMapping(&quot;/prescriptions/{id}.pdf&quot;)
+    public ResponseEntity&lt;byte[]&gt; prescriptionPdf(@PathVariable Long id) {
+<span class="nc" id="L545">        var prescription = prescriptionRepository.findById(id).orElseThrow(() -&gt; BusinessException.notFound(&quot;Prescription not found.&quot;));</span>
+<span class="nc" id="L546">        patientAccess.assertCanView(prescription.getPatient());</span>
+<span class="nc" id="L547">        return pdf(&quot;prescription-&quot; + prescription.getPrescriptionCode() + &quot;.pdf&quot;, documentService.prescription(prescription));</span>
+    }
+
+    @GetMapping(&quot;/invoices/{id}.pdf&quot;)
+    public ResponseEntity&lt;byte[]&gt; invoicePdf(@PathVariable Long id) {
+<span class="nc" id="L552">        Invoice invoice = billingService.get(id);</span>
+<span class="nc" id="L553">        patientAccess.assertCanView(invoice.getPatient());</span>
+<span class="nc" id="L554">        return pdf(&quot;invoice-&quot; + invoice.getInvoiceCode() + &quot;.pdf&quot;,</span>
+<span class="nc" id="L555">                documentService.invoice(invoice, paymentRepository.findByInvoiceIdOrderByCreatedAtDesc(id)));</span>
+    }
+
+    @GetMapping(&quot;/documents/lab/{id}.pdf&quot;)
+    public ResponseEntity&lt;byte[]&gt; labPdf(@PathVariable Long id) {
+<span class="nc" id="L560">        var request = laboratoryService.get(id);</span>
+<span class="nc" id="L561">        patientAccess.assertCanView(request.getPatient());</span>
+<span class="nc" id="L562">        return pdf(&quot;lab-&quot; + request.getRequestCode() + &quot;.pdf&quot;,</span>
+<span class="nc" id="L563">                documentService.labReport(request, labResultRepository.findByRequestId(id).orElse(null)));</span>
+    }
+
+    @GetMapping(&quot;/documents/radiology/{id}.pdf&quot;)
+    public ResponseEntity&lt;byte[]&gt; radiologyPdf(@PathVariable Long id) {
+<span class="nc" id="L568">        var request = radiologyRequestRepository.findById(id)</span>
+<span class="nc" id="L569">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Imaging request not found.&quot;));</span>
+<span class="nc" id="L570">        patientAccess.assertCanView(request.getPatient());</span>
+<span class="nc" id="L571">        return pdf(&quot;imaging-&quot; + request.getRequestCode() + &quot;.pdf&quot;,</span>
+<span class="nc" id="L572">                documentService.radiology(request, radiologyReportRepository.findByRequestId(id).orElse(null)));</span>
+    }
+
+    @GetMapping(&quot;/documents/discharge/{id}.pdf&quot;)
+    public ResponseEntity&lt;byte[]&gt; dischargePdf(@PathVariable Long id) {
+<span class="nc" id="L577">        Admission admission = admissionRepository.findById(id)</span>
+<span class="nc" id="L578">                .orElseThrow(() -&gt; BusinessException.notFound(&quot;Admission not found.&quot;));</span>
+<span class="nc" id="L579">        patientAccess.assertCanView(admission.getPatient());</span>
+<span class="nc" id="L580">        return pdf(&quot;discharge-&quot; + admission.getAdmissionCode() + &quot;.pdf&quot;, documentService.discharge(admission));</span>
+    }
+
+    private ResponseEntity&lt;byte[]&gt; pdf(String name, byte[] body) {
+<span class="nc" id="L584">        return ResponseEntity.ok()</span>
+<span class="nc" id="L585">                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;attachment; filename=&quot; + name)</span>
+<span class="nc" id="L586">                .contentType(MediaType.APPLICATION_PDF)</span>
+<span class="nc" id="L587">                .body(body);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

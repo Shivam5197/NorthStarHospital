@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <div class="card">
+        <h3>Latest system activity</h3>
+        <table>
+            <tr><th>When</th><th>Who</th><th>Action</th><th>Record</th><th>Detail</th></tr>
+            <tr th:each="log : ${logs}">
+                <td th:text="${#temporals.format(log.createdAt, 'dd MMM HH:mm')}"></td>
+                <td th:text="${log.actorUsername}"></td>
+                <td th:text="${log.action}"></td>
+                <td th:text="${log.entityType} + ' ' + ${log.entityId}"></td>
+                <td th:text="${log.details}"></td>
+            </tr>
+        </table>
+        <p class="muted" th:if="${#lists.isEmpty(logs)}">No audit events yet.</p>
+    </div>
+</div>
+</body>
+</html>

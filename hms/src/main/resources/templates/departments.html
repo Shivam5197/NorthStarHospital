@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <div class="two">
+        <form class="stack card" th:action="@{/departments}" method="post" sec:authorize="hasAnyRole('ADMIN','SUPER_ADMIN')" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+            <h3>New department</h3>
+            <input name="name" placeholder="Name" required>
+            <input name="headName" placeholder="Head of department">
+            <input name="description" placeholder="What this department covers">
+            <button class="btn" type="submit">Add department</button>
+        </form>
+        <div class="card">
+            <h3>Roster</h3>
+            <table>
+                <tr th:each="d : ${stats}"><td th:text="${d.name}"></td><td th:text="${d.doctors} + ' doctors'"></td></tr>
+            </table>
+        </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+        <table>
+            <tr><th>Department</th><th>Head</th><th>Focus</th><th>Status</th></tr>
+            <tr th:each="d : ${departments}">
+                <td th:text="${d.name}"></td>
+                <td th:text="${d.headName}"></td>
+                <td th:text="${d.description}"></td>
+                <td th:text="${d.active ? 'Open' : 'Closed'}"></td>
+            </tr>
+        </table>
+    </div>
+</div>
+</body>
+</html>

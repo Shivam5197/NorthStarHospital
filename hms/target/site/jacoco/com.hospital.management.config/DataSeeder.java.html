@@ -1,0 +1,397 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DataSeeder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Northstar Hospital Management System</a> &gt; <a href="index.source.html" class="el_package">com.hospital.management.config</a> &gt; <span class="el_source">DataSeeder.java</span></div><h1>DataSeeder.java</h1><pre class="source lang-java linenums">package com.hospital.management.config;
+
+import com.hospital.management.admission.entity.Admission;
+import com.hospital.management.admission.service.AdmissionService;
+import com.hospital.management.appointment.entity.Appointment;
+import com.hospital.management.appointment.repository.AppointmentRepository;
+import com.hospital.management.appointment.service.AppointmentService;
+import com.hospital.management.bed.entity.Bed;
+import com.hospital.management.bed.repository.BedRepository;
+import com.hospital.management.billing.service.BillingService;
+import com.hospital.management.common.enums.RoleName;
+import com.hospital.management.common.util.CodeGenerator;
+import com.hospital.management.common.util.HospitalClock;
+import com.hospital.management.common.util.Money;
+import com.hospital.management.department.entity.Department;
+import com.hospital.management.department.repository.DepartmentRepository;
+import com.hospital.management.doctor.entity.Doctor;
+import com.hospital.management.doctor.entity.DoctorSchedule;
+import com.hospital.management.doctor.repository.DoctorRepository;
+import com.hospital.management.doctor.repository.DoctorScheduleRepository;
+import com.hospital.management.insurance.entity.InsuranceProvider;
+import com.hospital.management.insurance.repository.InsuranceProviderRepository;
+import com.hospital.management.inventory.entity.InventoryItem;
+import com.hospital.management.inventory.repository.InventoryItemRepository;
+import com.hospital.management.laboratory.entity.LabRequest;
+import com.hospital.management.laboratory.entity.LabTest;
+import com.hospital.management.laboratory.repository.LabRequestRepository;
+import com.hospital.management.laboratory.repository.LabTestRepository;
+import com.hospital.management.operationtheatre.entity.OperationTheatre;
+import com.hospital.management.operationtheatre.repository.OperationTheatreRepository;
+import com.hospital.management.patient.entity.Patient;
+import com.hospital.management.patient.repository.PatientRepository;
+import com.hospital.management.pharmacy.entity.Medicine;
+import com.hospital.management.pharmacy.entity.PharmacyStock;
+import com.hospital.management.pharmacy.entity.Supplier;
+import com.hospital.management.pharmacy.repository.MedicineRepository;
+import com.hospital.management.pharmacy.repository.PharmacyStockRepository;
+import com.hospital.management.pharmacy.repository.SupplierRepository;
+import com.hospital.management.prescription.entity.Prescription;
+import com.hospital.management.prescription.entity.PrescriptionItem;
+import com.hospital.management.prescription.repository.PrescriptionRepository;
+import com.hospital.management.staff.entity.Staff;
+import com.hospital.management.staff.repository.StaffRepository;
+import com.hospital.management.user.entity.Permission;
+import com.hospital.management.user.entity.Role;
+import com.hospital.management.user.entity.User;
+import com.hospital.management.user.repository.PermissionRepository;
+import com.hospital.management.user.repository.RoleRepository;
+import com.hospital.management.user.repository.UserRepository;
+import com.hospital.management.ward.entity.Ward;
+import com.hospital.management.ward.repository.WardRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Set;
+
+@Component
+@RequiredArgsConstructor
+public class DataSeeder implements CommandLineRunner {
+    public static final String DEMO_PASSWORD = &quot;Northstar#1&quot;;
+
+    private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
+    private final PermissionRepository permissionRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final DepartmentRepository departmentRepository;
+    private final DoctorRepository doctorRepository;
+    private final DoctorScheduleRepository scheduleRepository;
+    private final PatientRepository patientRepository;
+    private final StaffRepository staffRepository;
+    private final WardRepository wardRepository;
+    private final BedRepository bedRepository;
+    private final LabTestRepository labTestRepository;
+    private final LabRequestRepository labRequestRepository;
+    private final MedicineRepository medicineRepository;
+    private final PharmacyStockRepository stockRepository;
+    private final SupplierRepository supplierRepository;
+    private final InventoryItemRepository inventoryRepository;
+    private final InsuranceProviderRepository insuranceProviderRepository;
+    private final OperationTheatreRepository theatreRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final PrescriptionRepository prescriptionRepository;
+    private final AdmissionService admissionService;
+    private final BillingService billingService;
+    private final CodeGenerator codeGenerator;
+
+    @Override
+    @Transactional
+    public void run(String... args) {
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">        if (userRepository.count() &gt; 0) {</span>
+<span class="nc" id="L100">            return;</span>
+        }
+<span class="fc" id="L102">        Map&lt;RoleName, Role&gt; roles = seedRoles();</span>
+<span class="fc" id="L103">        Department medicine = department(&quot;General Medicine&quot;, &quot;Adult outpatient and inpatient medicine&quot;, &quot;Dr. Ananya Sharma&quot;);</span>
+<span class="fc" id="L104">        Department cardio = department(&quot;Cardiology&quot;, &quot;Heart and vascular care&quot;, &quot;Dr. Rohan Mehta&quot;);</span>
+<span class="fc" id="L105">        Department ortho = department(&quot;Orthopaedics&quot;, &quot;Bones, joints and trauma&quot;, &quot;Dr. Kavita Iyer&quot;);</span>
+<span class="fc" id="L106">        department(&quot;Paediatrics&quot;, &quot;Care for infants and children&quot;, &quot;Dr. Neel Joshi&quot;);</span>
+<span class="fc" id="L107">        department(&quot;Obstetrics &amp; Gynaecology&quot;, &quot;Women's health and maternity&quot;, &quot;Dr. Farah Khan&quot;);</span>
+<span class="fc" id="L108">        department(&quot;Emergency&quot;, &quot;24-hour emergency and triage&quot;, &quot;Dr. Ananya Sharma&quot;);</span>
+
+<span class="fc" id="L110">        User ananyaUser = user(&quot;dr.sharma&quot;, &quot;ananya.sharma@northstar.hospital&quot;, &quot;Ananya&quot;, &quot;Sharma&quot;, &quot;9810001001&quot;, roles.get(RoleName.DOCTOR));</span>
+<span class="fc" id="L111">        User rohanUser = user(&quot;dr.mehta&quot;, &quot;rohan.mehta@northstar.hospital&quot;, &quot;Rohan&quot;, &quot;Mehta&quot;, &quot;9810001002&quot;, roles.get(RoleName.DOCTOR));</span>
+<span class="fc" id="L112">        User kavitaUser = user(&quot;dr.iyer&quot;, &quot;kavita.iyer@northstar.hospital&quot;, &quot;Kavita&quot;, &quot;Iyer&quot;, &quot;9810001003&quot;, roles.get(RoleName.DOCTOR));</span>
+<span class="fc" id="L113">        Doctor ananya = doctor(ananyaUser, medicine, &quot;General Physician&quot;, &quot;MBBS, MD&quot;, 11, &quot;800&quot;);</span>
+<span class="fc" id="L114">        Doctor rohan = doctor(rohanUser, cardio, &quot;Cardiologist&quot;, &quot;MBBS, DM Cardiology&quot;, 14, &quot;1500&quot;);</span>
+<span class="fc" id="L115">        Doctor kavita = doctor(kavitaUser, ortho, &quot;Orthopaedic Surgeon&quot;, &quot;MBBS, MS Ortho&quot;, 9, &quot;1200&quot;);</span>
+
+<span class="fc" id="L117">        user(&quot;superadmin&quot;, &quot;superadmin@northstar.hospital&quot;, &quot;Asha&quot;, &quot;Malik&quot;, &quot;9810000001&quot;, roles.get(RoleName.SUPER_ADMIN));</span>
+<span class="fc" id="L118">        user(&quot;admin&quot;, &quot;admin@northstar.hospital&quot;, &quot;Vikram&quot;, &quot;Sethi&quot;, &quot;9810000002&quot;, roles.get(RoleName.ADMIN));</span>
+<span class="fc" id="L119">        User reception = user(&quot;reception&quot;, &quot;reception@northstar.hospital&quot;, &quot;Pooja&quot;, &quot;Nair&quot;, &quot;9810000003&quot;, roles.get(RoleName.RECEPTIONIST));</span>
+<span class="fc" id="L120">        User lab = user(&quot;lab&quot;, &quot;lab@northstar.hospital&quot;, &quot;Imran&quot;, &quot;Qureshi&quot;, &quot;9810000004&quot;, roles.get(RoleName.LAB_TECHNICIAN));</span>
+<span class="fc" id="L121">        User pharmacy = user(&quot;pharmacy&quot;, &quot;pharmacy@northstar.hospital&quot;, &quot;Suresh&quot;, &quot;Patel&quot;, &quot;9810000005&quot;, roles.get(RoleName.PHARMACIST));</span>
+<span class="fc" id="L122">        User nurse = user(&quot;nurse&quot;, &quot;nurse@northstar.hospital&quot;, &quot;Lata&quot;, &quot;Devi&quot;, &quot;9810000006&quot;, roles.get(RoleName.NURSE));</span>
+<span class="fc" id="L123">        user(&quot;accounts&quot;, &quot;accounts@northstar.hospital&quot;, &quot;Nikhil&quot;, &quot;Bansal&quot;, &quot;9810000007&quot;, roles.get(RoleName.ACCOUNTANT));</span>
+<span class="fc" id="L124">        user(&quot;radio&quot;, &quot;radio@northstar.hospital&quot;, &quot;Meera&quot;, &quot;Das&quot;, &quot;9810000008&quot;, roles.get(RoleName.RADIOLOGIST));</span>
+<span class="fc" id="L125">        User stores = user(&quot;stores&quot;, &quot;stores@northstar.hospital&quot;, &quot;Harish&quot;, &quot;Gupta&quot;, &quot;9810000009&quot;, roles.get(RoleName.INVENTORY_MANAGER));</span>
+
+<span class="fc" id="L127">        staff(reception, medicine, &quot;Front office lead&quot;, &quot;Morning&quot;);</span>
+<span class="fc" id="L128">        staff(lab, medicine, &quot;Senior lab technician&quot;, &quot;Morning&quot;);</span>
+<span class="fc" id="L129">        staff(pharmacy, medicine, &quot;Pharmacist&quot;, &quot;Morning&quot;);</span>
+<span class="fc" id="L130">        staff(nurse, medicine, &quot;Ward nurse&quot;, &quot;Morning&quot;);</span>
+<span class="fc" id="L131">        staff(stores, medicine, &quot;Stores in-charge&quot;, &quot;General&quot;);</span>
+
+<span class="fc" id="L133">        Patient anita = patient(&quot;patient.anita&quot;, &quot;anita.kapoor@example.com&quot;, &quot;Anita&quot;, &quot;Kapoor&quot;, &quot;Female&quot;,</span>
+<span class="fc" id="L134">                LocalDate.of(1994, 4, 12), &quot;B+&quot;, &quot;9876500101&quot;, &quot;Model Town, Sonipat&quot;,</span>
+                &quot;Penicillin&quot;, &quot;Seasonal asthma&quot;, &quot;None&quot;, &quot;Raj Kapoor&quot;, &quot;9876500191&quot;);
+<span class="fc" id="L136">        Patient imran = patient(&quot;patient.imran&quot;, &quot;imran.khan@example.com&quot;, &quot;Imran&quot;, &quot;Khan&quot;, &quot;Male&quot;,</span>
+<span class="fc" id="L137">                LocalDate.of(1986, 11, 2), &quot;O+&quot;, &quot;9876500102&quot;, &quot;Sector 14, Sonipat&quot;,</span>
+                &quot;None known&quot;, &quot;Hypertension&quot;, &quot;Hypertension&quot;, &quot;Shabana Khan&quot;, &quot;9876500192&quot;);
+<span class="fc" id="L139">        Patient sneha = patient(&quot;patient.sneha&quot;, &quot;sneha.yadav@example.com&quot;, &quot;Sneha&quot;, &quot;Yadav&quot;, &quot;Female&quot;,</span>
+<span class="fc" id="L140">                LocalDate.of(1999, 1, 28), &quot;A+&quot;, &quot;9876500103&quot;, &quot;Murthal Road, Sonipat&quot;,</span>
+                &quot;Sulfa drugs&quot;, &quot;None significant&quot;, &quot;None&quot;, &quot;Amit Yadav&quot;, &quot;9876500193&quot;);
+
+<span class="fc" id="L143">        Ward general = ward(&quot;General Ward A&quot;, Ward.Type.GENERAL, &quot;1&quot;, &quot;1500&quot;);</span>
+<span class="fc" id="L144">        Ward privateWard = ward(&quot;Private Rooms&quot;, Ward.Type.PRIVATE, &quot;2&quot;, &quot;4500&quot;);</span>
+<span class="fc" id="L145">        Ward icu = ward(&quot;ICU&quot;, Ward.Type.ICU, &quot;3&quot;, &quot;9000&quot;);</span>
+<span class="fc" id="L146">        Ward emergency = ward(&quot;Emergency Bays&quot;, Ward.Type.EMERGENCY, &quot;G&quot;, &quot;2000&quot;);</span>
+<span class="fc" id="L147">        beds(general, &quot;A&quot;, 6);</span>
+<span class="fc" id="L148">        beds(privateWard, &quot;P&quot;, 3);</span>
+<span class="fc" id="L149">        beds(icu, &quot;I&quot;, 3);</span>
+<span class="fc" id="L150">        beds(emergency, &quot;E&quot;, 4);</span>
+
+<span class="fc" id="L152">        LabTest cbc = lab(&quot;CBC&quot;, &quot;Complete blood count&quot;, &quot;Haematology&quot;, &quot;450&quot;, &quot;10^3/uL&quot;, &quot;4.5-11&quot;);</span>
+<span class="fc" id="L153">        lab(&quot;LFT&quot;, &quot;Liver function test&quot;, &quot;Biochemistry&quot;, &quot;900&quot;, &quot;&quot;, &quot;See panel&quot;);</span>
+<span class="fc" id="L154">        lab(&quot;KFT&quot;, &quot;Kidney function test&quot;, &quot;Biochemistry&quot;, &quot;850&quot;, &quot;&quot;, &quot;See panel&quot;);</span>
+<span class="fc" id="L155">        lab(&quot;LIPID&quot;, &quot;Lipid profile&quot;, &quot;Biochemistry&quot;, &quot;700&quot;, &quot;mg/dL&quot;, &quot;LDL &lt; 100&quot;);</span>
+<span class="fc" id="L156">        lab(&quot;TSH&quot;, &quot;Thyroid stimulating hormone&quot;, &quot;Endocrine&quot;, &quot;500&quot;, &quot;uIU/mL&quot;, &quot;0.4-4.0&quot;);</span>
+<span class="fc" id="L157">        lab(&quot;HBA1C&quot;, &quot;HbA1c&quot;, &quot;Diabetes&quot;, &quot;600&quot;, &quot;%&quot;, &quot;4.0-5.6&quot;);</span>
+<span class="fc" id="L158">        lab(&quot;URINE&quot;, &quot;Urine routine&quot;, &quot;Clinical pathology&quot;, &quot;250&quot;, &quot;&quot;, &quot;Negative&quot;);</span>
+
+<span class="fc" id="L160">        Medicine para = medicine(&quot;Paracetamol 500mg&quot;, &quot;Analgesic&quot;, &quot;Paracetamol&quot;, &quot;12&quot;, 40);</span>
+<span class="fc" id="L161">        Medicine amlo = medicine(&quot;Amlodipine 5mg&quot;, &quot;Cardiac&quot;, &quot;Amlodipine&quot;, &quot;8&quot;, 30);</span>
+<span class="fc" id="L162">        medicine(&quot;Amoxicillin 500mg&quot;, &quot;Antibiotic&quot;, &quot;Amoxicillin&quot;, &quot;18&quot;, 20);</span>
+<span class="fc" id="L163">        stock(para, &quot;B2401&quot;, LocalDate.now().plusMonths(14), 200);</span>
+<span class="fc" id="L164">        stock(amlo, &quot;B1188&quot;, LocalDate.now().plusDays(40), 12);</span>
+<span class="fc" id="L165">        stock(amlo, &quot;B2201&quot;, LocalDate.now().plusMonths(8), 4);</span>
+
+<span class="fc" id="L167">        Supplier supplier = new Supplier();</span>
+<span class="fc" id="L168">        supplier.setName(&quot;Aarogya Pharma Distributors&quot;);</span>
+<span class="fc" id="L169">        supplier.setPhone(&quot;01140001122&quot;);</span>
+<span class="fc" id="L170">        supplier.setEmail(&quot;orders@aarogyapharma.example&quot;);</span>
+<span class="fc" id="L171">        supplier.setAddress(&quot;Narela, Delhi&quot;);</span>
+<span class="fc" id="L172">        supplierRepository.save(supplier);</span>
+
+<span class="fc" id="L174">        item(&quot;GLV-M&quot;, &quot;Nitrile gloves (box)&quot;, &quot;CONSUMABLE&quot;, 18, 20, &quot;box&quot;);</span>
+<span class="fc" id="L175">        item(&quot;SYR-10&quot;, &quot;10 ml syringe&quot;, &quot;SURGICAL&quot;, 80, 50, &quot;piece&quot;);</span>
+<span class="fc" id="L176">        item(&quot;ECG-LEAD&quot;, &quot;ECG lead set&quot;, &quot;EQUIPMENT&quot;, 4, 2, &quot;set&quot;);</span>
+<span class="fc" id="L177">        item(&quot;CULT-MED&quot;, &quot;Culture media plates&quot;, &quot;LAB&quot;, 6, 10, &quot;pack&quot;);</span>
+
+<span class="fc" id="L179">        InsuranceProvider star = new InsuranceProvider();</span>
+<span class="fc" id="L180">        star.setName(&quot;Star Health&quot;);</span>
+<span class="fc" id="L181">        star.setPhone(&quot;1800-111-222&quot;);</span>
+<span class="fc" id="L182">        star.setEmail(&quot;claims@starhealth.example&quot;);</span>
+<span class="fc" id="L183">        insuranceProviderRepository.save(star);</span>
+
+<span class="fc" id="L185">        theatre(&quot;OT-1&quot;);</span>
+<span class="fc" id="L186">        theatre(&quot;OT-2&quot;);</span>
+
+<span class="fc" id="L188">        LocalDateTime slot = LocalDateTime.of(HospitalClock.today(), LocalTime.of(16, 30));</span>
+<span class="fc" id="L189">        Appointment appointment = new Appointment();</span>
+<span class="fc" id="L190">        appointment.setAppointmentCode(codeGenerator.next(&quot;APT&quot;));</span>
+<span class="fc" id="L191">        appointment.setPatient(anita);</span>
+<span class="fc" id="L192">        appointment.setDoctor(ananya);</span>
+<span class="fc" id="L193">        appointment.setAppointmentDateTime(slot);</span>
+<span class="fc" id="L194">        appointment.setReason(&quot;Follow-up for seasonal asthma&quot;);</span>
+<span class="fc" id="L195">        appointment.setStatus(Appointment.Status.SCHEDULED);</span>
+<span class="fc" id="L196">        appointment.setSlotKey(AppointmentService.slotKey(ananya.getId(), slot));</span>
+<span class="fc" id="L197">        appointmentRepository.save(appointment);</span>
+
+<span class="fc" id="L199">        Prescription rx = new Prescription();</span>
+<span class="fc" id="L200">        rx.setPrescriptionCode(codeGenerator.next(&quot;RX&quot;));</span>
+<span class="fc" id="L201">        rx.setPatient(imran);</span>
+<span class="fc" id="L202">        rx.setDoctor(rohan);</span>
+<span class="fc" id="L203">        rx.setNotes(&quot;Continue blood pressure review in 2 weeks.&quot;);</span>
+<span class="fc" id="L204">        rx.setStatus(Prescription.Status.ACTIVE);</span>
+<span class="fc" id="L205">        PrescriptionItem item = new PrescriptionItem();</span>
+<span class="fc" id="L206">        item.setPrescription(rx);</span>
+<span class="fc" id="L207">        item.setMedicineName(&quot;Amlodipine 5mg&quot;);</span>
+<span class="fc" id="L208">        item.setDosage(&quot;5 mg&quot;);</span>
+<span class="fc" id="L209">        item.setFrequency(&quot;Once daily&quot;);</span>
+<span class="fc" id="L210">        item.setDurationDays(30);</span>
+<span class="fc" id="L211">        item.setInstructions(&quot;Take in the morning&quot;);</span>
+<span class="fc" id="L212">        rx.getItems().add(item);</span>
+<span class="fc" id="L213">        prescriptionRepository.save(rx);</span>
+
+<span class="fc" id="L215">        LabRequest request = new LabRequest();</span>
+<span class="fc" id="L216">        request.setRequestCode(codeGenerator.next(&quot;LAB&quot;));</span>
+<span class="fc" id="L217">        request.setPatient(anita);</span>
+<span class="fc" id="L218">        request.setDoctor(ananya);</span>
+<span class="fc" id="L219">        request.setTest(cbc);</span>
+<span class="fc" id="L220">        request.setClinicalNotes(&quot;Baseline counts before review&quot;);</span>
+<span class="fc" id="L221">        request.setStatus(LabRequest.Status.REQUESTED);</span>
+<span class="fc" id="L222">        labRequestRepository.save(request);</span>
+
+<span class="fc" id="L224">        Bed icuBed = bedRepository.findByWardIdOrderByBedNumberAsc(icu.getId()).get(0);</span>
+<span class="fc" id="L225">        admissionService.admit(sneha.getId(), kavita.getId(), icuBed.getId(), &quot;Post-trauma observation after road accident&quot;);</span>
+
+<span class="fc" id="L227">        billingService.addCharge(anita, null, &quot;CONSULTATION&quot;, &quot;Registration and consultation estimate&quot;, 1, Money.of(&quot;800&quot;));</span>
+<span class="fc" id="L228">    }</span>
+
+    private Map&lt;RoleName, Role&gt; seedRoles() {
+<span class="fc" id="L231">        Map&lt;RoleName, Role&gt; roles = new EnumMap&lt;&gt;(RoleName.class);</span>
+<span class="fc bfc" id="L232" title="All 2 branches covered.">        for (RoleName name : RoleName.values()) {</span>
+<span class="fc" id="L233">            Role role = new Role();</span>
+<span class="fc" id="L234">            role.setName(name);</span>
+<span class="fc" id="L235">            role.setDescription(name.name().replace('_', ' ').toLowerCase());</span>
+<span class="fc" id="L236">            roles.put(name, roleRepository.save(role));</span>
+        }
+<span class="fc" id="L238">        String[] codes = {&quot;PATIENT_READ&quot;, &quot;PATIENT_WRITE&quot;, &quot;BILLING_WRITE&quot;, &quot;REFUND&quot;, &quot;USER_ADMIN&quot;, &quot;CLINICAL_WRITE&quot;, &quot;STOCK_WRITE&quot;};</span>
+<span class="fc bfc" id="L239" title="All 2 branches covered.">        for (String code : codes) {</span>
+<span class="fc" id="L240">            Permission permission = new Permission();</span>
+<span class="fc" id="L241">            permission.setCode(code);</span>
+<span class="fc" id="L242">            permission.setDescription(code.replace('_', ' ').toLowerCase());</span>
+<span class="fc" id="L243">            permissionRepository.save(permission);</span>
+        }
+<span class="fc" id="L245">        return roles;</span>
+    }
+
+    private Department department(String name, String description, String head) {
+<span class="fc" id="L249">        Department department = new Department();</span>
+<span class="fc" id="L250">        department.setName(name);</span>
+<span class="fc" id="L251">        department.setDescription(description);</span>
+<span class="fc" id="L252">        department.setHeadName(head);</span>
+<span class="fc" id="L253">        department.setActive(true);</span>
+<span class="fc" id="L254">        return departmentRepository.save(department);</span>
+    }
+
+    private User user(String username, String email, String first, String last, String phone, Role role) {
+<span class="fc" id="L258">        User user = new User();</span>
+<span class="fc" id="L259">        user.setUsername(username);</span>
+<span class="fc" id="L260">        user.setEmail(email);</span>
+<span class="fc" id="L261">        user.setPasswordHash(passwordEncoder.encode(DEMO_PASSWORD));</span>
+<span class="fc" id="L262">        user.setFirstName(first);</span>
+<span class="fc" id="L263">        user.setLastName(last);</span>
+<span class="fc" id="L264">        user.setPhone(phone);</span>
+<span class="fc" id="L265">        user.setStatus(User.Status.ACTIVE);</span>
+<span class="fc" id="L266">        user.setRoles(Set.of(role));</span>
+<span class="fc" id="L267">        return userRepository.save(user);</span>
+    }
+
+    private Doctor doctor(User user, Department department, String specialization, String qualifications, int years, String fee) {
+<span class="fc" id="L271">        Doctor doctor = new Doctor();</span>
+<span class="fc" id="L272">        doctor.setDoctorCode(codeGenerator.next(&quot;DOC&quot;));</span>
+<span class="fc" id="L273">        doctor.setUser(user);</span>
+<span class="fc" id="L274">        doctor.setDepartment(department);</span>
+<span class="fc" id="L275">        doctor.setSpecialization(specialization);</span>
+<span class="fc" id="L276">        doctor.setQualifications(qualifications);</span>
+<span class="fc" id="L277">        doctor.setExperienceYears(years);</span>
+<span class="fc" id="L278">        doctor.setConsultationFee(new BigDecimal(fee));</span>
+<span class="fc" id="L279">        doctor.setActive(true);</span>
+<span class="fc" id="L280">        Doctor saved = doctorRepository.save(doctor);</span>
+<span class="fc bfc" id="L281" title="All 2 branches covered.">        for (int day = 1; day &lt;= 6; day++) {</span>
+<span class="fc" id="L282">            DoctorSchedule schedule = new DoctorSchedule();</span>
+<span class="fc" id="L283">            schedule.setDoctor(saved);</span>
+<span class="fc" id="L284">            schedule.setDayOfWeek(day);</span>
+<span class="fc" id="L285">            schedule.setStartTime(LocalTime.of(9, 0));</span>
+<span class="fc" id="L286">            schedule.setEndTime(LocalTime.of(17, 0));</span>
+<span class="fc" id="L287">            schedule.setSlotMinutes(30);</span>
+<span class="fc" id="L288">            scheduleRepository.save(schedule);</span>
+        }
+<span class="fc" id="L290">        return saved;</span>
+    }
+
+    private void staff(User user, Department department, String designation, String shift) {
+<span class="fc" id="L294">        Staff staff = new Staff();</span>
+<span class="fc" id="L295">        staff.setEmployeeCode(codeGenerator.next(&quot;STF&quot;));</span>
+<span class="fc" id="L296">        staff.setUser(user);</span>
+<span class="fc" id="L297">        staff.setDepartment(department);</span>
+<span class="fc" id="L298">        staff.setDesignation(designation);</span>
+<span class="fc" id="L299">        staff.setShiftName(shift);</span>
+<span class="fc" id="L300">        staff.setActive(true);</span>
+<span class="fc" id="L301">        staffRepository.save(staff);</span>
+<span class="fc" id="L302">    }</span>
+
+    private Patient patient(String username, String email, String first, String last, String gender, LocalDate dob,
+                            String blood, String phone, String address, String allergies, String history,
+                            String conditions, String emergencyName, String emergencyPhone) {
+<span class="fc" id="L307">        User account = user(username, email, first, last, phone, roleRepository.findByName(RoleName.PATIENT).orElseThrow());</span>
+<span class="fc" id="L308">        Patient patient = new Patient();</span>
+<span class="fc" id="L309">        patient.setPatientCode(codeGenerator.next(&quot;PAT&quot;));</span>
+<span class="fc" id="L310">        patient.setUser(account);</span>
+<span class="fc" id="L311">        patient.setFirstName(first);</span>
+<span class="fc" id="L312">        patient.setLastName(last);</span>
+<span class="fc" id="L313">        patient.setGender(gender);</span>
+<span class="fc" id="L314">        patient.setDateOfBirth(dob);</span>
+<span class="fc" id="L315">        patient.setBloodGroup(blood);</span>
+<span class="fc" id="L316">        patient.setPhone(phone);</span>
+<span class="fc" id="L317">        patient.setEmail(email);</span>
+<span class="fc" id="L318">        patient.setAddress(address);</span>
+<span class="fc" id="L319">        patient.setAllergies(allergies);</span>
+<span class="fc" id="L320">        patient.setMedicalHistory(history);</span>
+<span class="fc" id="L321">        patient.setExistingConditions(conditions);</span>
+<span class="fc" id="L322">        patient.setEmergencyContactName(emergencyName);</span>
+<span class="fc" id="L323">        patient.setEmergencyContactPhone(emergencyPhone);</span>
+<span class="fc" id="L324">        patient.setStatus(Patient.Status.ACTIVE);</span>
+<span class="fc" id="L325">        return patientRepository.save(patient);</span>
+    }
+
+    private Ward ward(String name, Ward.Type type, String floor, String rate) {
+<span class="fc" id="L329">        Ward ward = new Ward();</span>
+<span class="fc" id="L330">        ward.setName(name);</span>
+<span class="fc" id="L331">        ward.setWardType(type);</span>
+<span class="fc" id="L332">        ward.setFloorLabel(floor);</span>
+<span class="fc" id="L333">        ward.setDailyRate(Money.of(rate));</span>
+<span class="fc" id="L334">        return wardRepository.save(ward);</span>
+    }
+
+    private void beds(Ward ward, String prefix, int count) {
+<span class="fc bfc" id="L338" title="All 2 branches covered.">        for (int i = 1; i &lt;= count; i++) {</span>
+<span class="fc" id="L339">            Bed bed = new Bed();</span>
+<span class="fc" id="L340">            bed.setWard(ward);</span>
+<span class="fc" id="L341">            bed.setBedNumber(prefix + i);</span>
+<span class="fc" id="L342">            bed.setStatus(Bed.Status.AVAILABLE);</span>
+<span class="fc" id="L343">            bedRepository.save(bed);</span>
+        }
+<span class="fc" id="L345">    }</span>
+
+    private LabTest lab(String code, String name, String category, String price, String unit, String range) {
+<span class="fc" id="L348">        LabTest test = new LabTest();</span>
+<span class="fc" id="L349">        test.setCode(code);</span>
+<span class="fc" id="L350">        test.setName(name);</span>
+<span class="fc" id="L351">        test.setCategory(category);</span>
+<span class="fc" id="L352">        test.setPrice(Money.of(price));</span>
+<span class="fc" id="L353">        test.setUnit(unit);</span>
+<span class="fc" id="L354">        test.setReferenceRange(range);</span>
+<span class="fc" id="L355">        test.setActive(true);</span>
+<span class="fc" id="L356">        return labTestRepository.save(test);</span>
+    }
+
+    private Medicine medicine(String name, String category, String generic, String price, int reorder) {
+<span class="fc" id="L360">        Medicine medicine = new Medicine();</span>
+<span class="fc" id="L361">        medicine.setName(name);</span>
+<span class="fc" id="L362">        medicine.setCategory(category);</span>
+<span class="fc" id="L363">        medicine.setGenericName(generic);</span>
+<span class="fc" id="L364">        medicine.setUnitPrice(Money.of(price));</span>
+<span class="fc" id="L365">        medicine.setReorderLevel(reorder);</span>
+<span class="fc" id="L366">        medicine.setActive(true);</span>
+<span class="fc" id="L367">        return medicineRepository.save(medicine);</span>
+    }
+
+    private void stock(Medicine medicine, String batch, LocalDate expiry, int qty) {
+<span class="fc" id="L371">        PharmacyStock stock = new PharmacyStock();</span>
+<span class="fc" id="L372">        stock.setMedicine(medicine);</span>
+<span class="fc" id="L373">        stock.setBatchNo(batch);</span>
+<span class="fc" id="L374">        stock.setExpiryDate(expiry);</span>
+<span class="fc" id="L375">        stock.setQuantity(qty);</span>
+<span class="fc" id="L376">        stockRepository.save(stock);</span>
+<span class="fc" id="L377">    }</span>
+
+    private void item(String sku, String name, String category, int qty, int reorder, String unit) {
+<span class="fc" id="L380">        InventoryItem item = new InventoryItem();</span>
+<span class="fc" id="L381">        item.setSku(sku);</span>
+<span class="fc" id="L382">        item.setName(name);</span>
+<span class="fc" id="L383">        item.setCategory(category);</span>
+<span class="fc" id="L384">        item.setQuantity(qty);</span>
+<span class="fc" id="L385">        item.setReorderLevel(reorder);</span>
+<span class="fc" id="L386">        item.setUnit(unit);</span>
+<span class="fc" id="L387">        inventoryRepository.save(item);</span>
+<span class="fc" id="L388">    }</span>
+
+    private void theatre(String name) {
+<span class="fc" id="L391">        OperationTheatre theatre = new OperationTheatre();</span>
+<span class="fc" id="L392">        theatre.setName(name);</span>
+<span class="fc" id="L393">        theatre.setStatus(OperationTheatre.Status.AVAILABLE);</span>
+<span class="fc" id="L394">        theatreRepository.save(theatre);</span>
+<span class="fc" id="L395">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

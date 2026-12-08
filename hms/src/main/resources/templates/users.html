@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <div class="card">
+        <p class="muted">Locking an account stops sign-in. Setting it back to active clears the failed-attempt counter.</p>
+        <table>
+            <tr><th>Username</th><th>Name</th><th>Roles</th><th>Status</th><th></th></tr>
+            <tr th:each="u : ${users}">
+                <td th:text="${u.username}"></td>
+                <td th:text="${u.fullName()}"></td>
+                <td>
+                    <span th:each="role : ${u.roles}" th:text="${role.name} + ' '"></span>
+                </td>
+                <td><span class="badge" th:text="${u.status}"></span></td>
+                <td>
+                    <form class="row" th:action="@{/admin/users/{id}/status(id=${u.id})}" method="post" data-confirm="Change this account status?">
+                        <select name="status">
+                            <option value="ACTIVE">Active</option>
+                            <option value="INACTIVE">Inactive</option>
+                            <option value="LOCKED">Locked</option>
+                        </select>
+                        <button class="btn small ghost" type="submit">Update</button>
+                    </form>
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+</body>
+</html>

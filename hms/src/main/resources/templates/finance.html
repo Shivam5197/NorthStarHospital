@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <form class="stack card" th:action="@{/invoices}" method="post">
+        <h3>Add a charge</h3>
+        <select name="patientId"><option th:each="p : ${patients}" th:value="${p.id}" th:text="${p.fullName()}"></option></select>
+        <select name="category"><option>CONSULTATION</option><option>LABORATORY</option><option>RADIOLOGY</option><option>PHARMACY</option><option>BED</option><option>SURGERY</option><option>OTHER</option></select>
+        <input name="description" placeholder="Description" required>
+        <div class="row"><input type="number" name="quantity" value="1"><input type="number" step="0.01" name="unitPrice" placeholder="Rate" required></div>
+        <button class="btn" type="submit">Add to open invoice</button>
+    </form>
+    <div class="card" style="margin-top:16px">
+        <table>
+            <tr><th>Invoice</th><th>Patient</th><th>Payable</th><th>Status</th><th></th></tr>
+            <tr th:each="i : ${invoices}">
+                <td th:text="${i.invoiceCode}"></td>
+                <td th:text="${i.patient.fullName()}"></td>
+                <td th:text="'₹' + ${i.patientPayable}"></td>
+                <td><span class="badge" th:text="${i.status}"></span></td>
+                <td><a th:href="@{/invoices/{id}(id=${i.id})}">Open</a></td>
+            </tr>
+        </table>
+    </div>
+    <div class="card" style="margin-top:16px">
+        <h3>Recent gateway payments</h3>
+        <table>
+            <tr th:each="p : ${payments}">
+                <td th:text="${p.paymentCode}"></td>
+                <td th:text="${p.status}"></td>
+                <td th:text="'₹' + ${p.amount}"></td>
+                <td>
+                    <form th:if="${p.status.name() == 'SUCCESS'}" th:action="@{/finance/refunds}" method="post" data-confirm="Refund this payment through the gateway?">
+                        <input type="hidden" name="paymentId" th:value="${p.id}">
+                        <input name="reason" placeholder="Reason" required>
+                        <button class="btn small ghost" type="submit">Refund</button>
+                    </form>
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+</body>
+</html>

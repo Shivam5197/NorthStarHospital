@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <div class="two">
+        <div class="card">
+            <p class="muted" th:text="${patient.patientCode}"></p>
+            <h2 th:text="${patient.fullName()}"></h2>
+            <p th:text="${patient.gender} + ' · ' + ${patient.bloodGroup} + ' · ' + ${patient.phone}"></p>
+            <p><strong>Allergies.</strong> <span th:text="${patient.allergies != null ? patient.allergies : 'None recorded'}"></span></p>
+            <p><strong>History.</strong> <span th:text="${patient.medicalHistory != null ? patient.medicalHistory : 'None recorded'}"></span></p>
+            <p><strong>Emergency contact.</strong> <span th:text="${patient.emergencyContactName} + ' ' + ${patient.emergencyContactPhone}"></span></p>
+            <a class="btn" th:href="@{/appointments/book}">Book a visit</a>
+        </div>
+        <div class="card">
+            <h3>Bills</h3>
+            <p class="muted" th:if="${#lists.isEmpty(invoices)}">No invoices yet.</p>
+            <p th:each="inv : ${invoices}">
+                <a th:href="@{/invoices/{id}(id=${inv.id})}" th:text="${inv.invoiceCode}"></a>
+                <span th:text="' · ₹' + ${inv.patientPayable} + ' · ' + ${inv.status}"></span>
+                <a th:href="@{/invoices/{id}.pdf(id=${inv.id})}">PDF</a>
+            </p>
+        </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+        <h3>Appointments</h3>
+        <table>
+            <tr th:each="a : ${appointments}">
+                <td th:text="${a.appointmentCode}"></td>
+                <td th:text="${#temporals.format(a.appointmentDateTime, 'dd MMM yyyy HH:mm')}"></td>
+                <td th:text="${a.doctor.user.fullName()}"></td>
+                <td th:text="${a.status}"></td>
+                <td>
+                    <form th:if="${a.status.name() == 'SCHEDULED'}" th:action="@{/appointments/{id}/cancel(id=${a.id})}" method="post" data-confirm="Cancel this appointment?">
+                        <button class="btn small ghost" type="submit">Cancel</button>
+                    </form>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <div class="two" style="margin-top:16px">
+        <div class="card">
+            <h3>Prescriptions</h3>
+            <p class="muted" th:if="${#lists.isEmpty(prescriptions)}">None yet.</p>
+            <p th:each="rx : ${prescriptions}">
+                <a th:href="@{/prescriptions/{id}.pdf(id=${rx.id})}" th:text="${rx.prescriptionCode}"></a>
+                <span th:each="item : ${rx.items}" th:text="' · ' + ${item.medicineName}"></span>
+            </p>
+        </div>
+        <div class="card">
+            <h3>Laboratory</h3>
+            <p class="muted" th:if="${#lists.isEmpty(labs)}">No tests ordered.</p>
+            <p th:each="lab : ${labs}">
+                <span th:text="${lab.requestCode} + ' · ' + ${lab.test.name} + ' · ' + ${lab.status}"></span>
+                <a th:if="${lab.status.name() == 'COMPLETED'}" th:href="@{/documents/lab/{id}.pdf(id=${lab.id})}">PDF</a>
+            </p>
+        </div>
+    </div>
+    <div class="two" style="margin-top:16px">
+        <div class="card">
+            <h3>Imaging</h3>
+            <p class="muted" th:if="${#lists.isEmpty(imaging)}">No studies ordered.</p>
+            <p th:each="study : ${imaging}">
+                <span th:text="${study.requestCode} + ' · ' + ${study.modality} + ' ' + ${study.bodyPart}"></span>
+                <a th:href="@{/documents/radiology/{id}.pdf(id=${study.id})}">PDF</a>
+            </p>
+        </div>
+        <div class="card">
+            <h3>Admissions</h3>
+            <p class="muted" th:if="${#lists.isEmpty(admissions)}">You have not been admitted.</p>
+            <p th:each="stay : ${admissions}">
+                <span th:text="${stay.admissionCode} + ' · ' + ${stay.ward.name} + ' ' + ${stay.bed.bedNumber} + ' · ' + ${stay.status}"></span>
+                <a th:href="@{/documents/discharge/{id}.pdf(id=${stay.id})}">Summary</a>
+            </p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

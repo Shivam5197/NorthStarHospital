@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <form class="stack card" method="post" th:action="@{/doctors}">
+        <div class="two">
+            <label>First name<input name="firstName" required></label>
+            <label>Last name<input name="lastName" required></label>
+            <label>Username<input name="username" required></label>
+            <label>Email<input type="email" name="email" required></label>
+            <label>Password<input type="password" name="password" required></label>
+            <label>Phone<input name="phone" required></label>
+            <label>Department
+                <select name="departmentId">
+                    <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}"></option>
+                </select>
+            </label>
+            <label>Specialisation<input name="specialization" required></label>
+            <label>Qualifications<input name="qualifications" required></label>
+            <label>Years<input type="number" name="experienceYears" value="5" required></label>
+            <label>Consultation fee<input type="number" step="0.01" name="consultationFee" required></label>
+        </div>
+        <button class="btn" type="submit">Save doctor</button>
+    </form>
+</div>
+</body>
+</html>

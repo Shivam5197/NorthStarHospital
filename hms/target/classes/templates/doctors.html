@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <p><a sec:authorize="hasAnyRole('SUPER_ADMIN','ADMIN')" class="btn" th:href="@{/doctors/new}">Add doctor</a></p>
+    <div class="card">
+        <table>
+            <tr><th>Code</th><th>Name</th><th>Department</th><th>Fee</th><th></th></tr>
+            <tr th:each="d : ${doctors}">
+                <td th:text="${d.doctorCode}"></td>
+                <td th:text="${d.user.fullName()} + ' · ' + ${d.specialization}"></td>
+                <td th:text="${d.department.name}"></td>
+                <td th:text="'₹' + ${d.consultationFee}"></td>
+                <td><a th:href="@{/appointments/book(doctorId=${d.id})}">Slots</a></td>
+            </tr>
+        </table>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <div class="card" th:each="ward : ${wards}" style="margin-bottom:12px">
+        <h3 th:text="${ward.name + ' · floor ' + ward.floorLabel + ' · ₹' + ward.dailyRate + '/day'}"></h3>
+        <div class="row">
+            <span th:each="bed : ${beds}" th:if="${bed.ward.id == ward.id}" class="badge" th:classappend="${bed.status.name()}" th:text="${bed.bedNumber + ' ' + bed.status}"></span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

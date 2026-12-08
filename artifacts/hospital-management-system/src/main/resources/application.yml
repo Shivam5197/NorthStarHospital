@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: hospital-management-system
+  datasource:
+    url: jdbc:postgresql://localhost:5432/hospital_db
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  thymeleaf:
+    cache: false
+    prefix: classpath:/templates/
+    suffix: .html
+  security:
+    user:
+      name: admin
+      password: admin123
+      roles: SUPER_ADMIN
+
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+logging:
+  level:
+    com.hospital.management: DEBUG
+    org.springframework.security: INFO
+
+payment:
+  gateway:
+    base-url: http://localhost:8081/api/payments
+    api-key: ${PAYMENT_GATEWAY_API_KEY:changeme}
+    timeout: 10000
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:your-256-bit-secret-key-here-change-in-production}
+    expiration: 86400000

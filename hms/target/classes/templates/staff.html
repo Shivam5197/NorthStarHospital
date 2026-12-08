@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/shell :: shell(~{::content}, ${title})}">
+<body>
+<div th:fragment="content">
+    <form class="stack card" th:action="@{/staff}" method="post">
+        <h3>New staff account</h3>
+        <p class="muted">Password needs 8 characters and a number. Doctors and patients use their own screens.</p>
+        <div class="row">
+            <input name="username" placeholder="Username" required>
+            <input name="email" type="email" placeholder="Email" required>
+        </div>
+        <input name="password" type="password" placeholder="Temporary password" required>
+        <div class="row">
+            <input name="firstName" placeholder="First name" required>
+            <input name="lastName" placeholder="Last name" required>
+            <input name="phone" placeholder="Phone" required>
+        </div>
+        <div class="row">
+            <select name="role">
+                <option th:each="role : ${roles}" th:value="${role}" th:text="${role}"></option>
+            </select>
+            <select name="departmentId">
+                <option value="">No department</option>
+                <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}"></option>
+            </select>
+        </div>
+        <div class="row">
+            <input name="designation" placeholder="Designation" required>
+            <input name="shift" placeholder="Shift" required>
+        </div>
+        <button class="btn" type="submit">Create account</button>
+    </form>
+    <div class="card" style="margin-top:16px">
+        <table>
+            <tr><th>Code</th><th>Name</th><th>Role</th><th>Designation</th><th>Shift</th></tr>
+            <tr th:each="s : ${staff}">
+                <td th:text="${s.employeeCode}"></td>
+                <td th:text="${s.user.fullName()}"></td>
+                <td th:text="${s.user.roles.iterator().next().name}"></td>
+                <td th:text="${s.designation}"></td>
+                <td th:text="${s.shiftName}"></td>
+            </tr>
+        </table>
+    </div>
+</div>
+</body>
+</html>
